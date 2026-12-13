@@ -1,0 +1,171 @@
+{
+  "schema": 1,
+  "bds_package": "1.26.70.3",
+  "endstone": "0.11.17",
+  "platform": "linux-x64",
+  "endstone_commit": "8504e04d2660d616a33fbe0730419e357f27d840",
+  "native_adapter_qualified": false,
+  "images": {
+    "BdsOffsets": {
+      "filename": "bedrock_server",
+      "sha256": "99974bcda94f033a3b715e159a2b6b55da684a9fbe2eb9dfec1d4506f5ed46d7",
+      "size_bytes": 266257312,
+      "sites": [
+        {
+          "name": "chunk_view_source_ctor",
+          "address": "0xcd11e20",
+          "file_offset": 215027232,
+          "bytes": "554157415641545389d54989f64889fb4c8b7e28488d05857c0c03488907488b",
+          "method": "verified caller, constructor/vtable and instruction alignment"
+        },
+        {
+          "name": "chunk_view_source_copy",
+          "address": "0xcd13220",
+          "file_offset": 215032352,
+          "bytes": "554157415641554154534881ecf80100004889f54989fc488b8610020000488b",
+          "method": "verified caller, constructor/vtable and instruction alignment"
+        },
+        {
+          "name": "chunk_view_source_dtor",
+          "address": "0xcd14c10",
+          "file_offset": 215038992,
+          "bytes": "534889fb488d0535e7f8024889074881c780000000e876b257f74889df5be90d",
+          "method": "verified caller, constructor/vtable and instruction alignment"
+        },
+        {
+          "name": "chunk_view_source_deleting_dtor",
+          "address": "0xcd14c40",
+          "file_offset": 215039040,
+          "bytes": "534889fb488d0505e7f8024889074881c780000000e846b257f74889dfe8dea0",
+          "method": "verified caller, constructor/vtable and instruction alignment"
+        },
+        {
+          "name": "embedded_chunk_view_dtor",
+          "address": "0x428fea0",
+          "file_offset": 69791392,
+          "bytes": "534883ec104889fb4881c79000000048895c2408488d742408e8c2000000488d",
+          "method": "verified caller, constructor/vtable and instruction alignment"
+        },
+        {
+          "name": "main_get_existing",
+          "address": "0xcc82380",
+          "file_offset": 214438784,
+          "bytes": "415653504889fb488d7e704889d6e84d4703004885c074294989c60f57c00f11",
+          "method": "verified caller, constructor/vtable and instruction alignment"
+        },
+        {
+          "name": "main_create_new",
+          "address": "0xcc82580",
+          "file_offset": 214439296,
+          "bytes": "4157415641554154534883ec204989d64989f74889fb488b76304885f6741248",
+          "method": "verified caller, constructor/vtable and instruction alignment"
+        },
+        {
+          "name": "get_or_load",
+          "address": "0xcd0f470",
+          "file_offset": 215016560,
+          "bytes": "554157415641554154534881ecb80000004489c589cb4989d44989fe488b0648",
+          "method": "verified caller, constructor/vtable and instruction alignment"
+        },
+        {
+          "name": "dispatch_pending_chunk_tasks",
+          "address": "0xcd0b180",
+          "file_offset": 214999424,
+          "bytes": "554157415641554154534881ece8020000897424240fb6474884c00f85441d00",
+          "method": "verified caller, constructor/vtable and instruction alignment"
+        },
+        {
+          "name": "dimension_flush_chunk_garbage_collector",
+          "address": "0xcc51240",
+          "file_offset": 214237760,
+          "bytes": "4881c728030000e9a4940900cccccccc41574156534889fb4c8bb7980400004c",
+          "method": "verified caller, constructor/vtable and instruction alignment"
+        },
+        {
+          "name": "native_shared_mutex_lock",
+          "address": "0x3798510",
+          "file_offset": 58291472,
+          "bytes": "41574156534883ec104889fb48893c24c644240801e8160200008b8388000000",
+          "method": "verified caller, constructor/vtable and instruction alignment"
+        },
+        {
+          "name": "native_shared_mutex_unlock",
+          "address": "0x37985e0",
+          "file_offset": 58291680,
+          "bytes": "534889fbe857010000c78388000000000000004889dfe8750100004883c32848",
+          "method": "verified caller, constructor/vtable and instruction alignment"
+        },
+        {
+          "name": "player_get_ticking_offsets",
+          "address": "0xc125370",
+          "file_offset": 202523504,
+          "bytes": "488bbff0010000488b07ffa038080000504883c708be01000000e87185aa0184",
+          "method": "verified caller, constructor/vtable and instruction alignment"
+        },
+        {
+          "name": "level_get_ticking_offsets",
+          "address": "0xcb73e10",
+          "file_offset": 213331472,
+          "bytes": "488b8718060000c3cccccccccccccccc488b87180600004883c018c3cccccccc",
+          "method": "verified caller, constructor/vtable and instruction alignment"
+        },
+        {
+          "name": "main_chunk_source_vtable_address_point",
+          "address": "0xfc9fe18",
+          "file_offset": 264887832,
+          "bytes": "0000000000000000000000000000000000000000000000000000000000000000",
+          "method": "verified caller, constructor/vtable and instruction alignment"
+        }
+      ]
+    },
+    "EndstoneOffsets": {
+      "filename": "libendstone_runtime.so",
+      "sha256": "d2d05b5f5d4c37cb12f376e3490c8504388d0bc126cfea694f9485f243afb040",
+      "size_bytes": 92953625,
+      "sites": [
+        {
+          "name": "dimension_get_handle",
+          "address": "0x209ec0",
+          "file_offset": 2137792,
+          "bytes": "415653504889fb488b7f104885ff745a488b47084883f8ff7450488b4708e84d",
+          "method": "verified caller, constructor/vtable and instruction alignment"
+        },
+        {
+          "name": "level_get_handle",
+          "address": "0x20b150",
+          "file_offset": 2142544,
+          "bytes": "488b4710c366662e0f1f840000000000be10000000e9e62feeff660f1f440000",
+          "method": "verified caller, constructor/vtable and instruction alignment"
+        },
+        {
+          "name": "stack_storage_from_weak",
+          "address": "0x29d120",
+          "file_offset": 2740512,
+          "bytes": "41574156534883ec304989f74889fbc60700c64718004889f7e82202000084c0",
+          "method": "verified caller, constructor/vtable and instruction alignment"
+        },
+        {
+          "name": "stack_storage_has_value",
+          "address": "0x29d2e0",
+          "file_offset": 2740960,
+          "bytes": "0fb64718c366662e0f1f840000000000807f180074044889f8c350e89003e7ff",
+          "method": "verified caller, constructor/vtable and instruction alignment"
+        },
+        {
+          "name": "stack_storage_get_ref",
+          "address": "0x29d2f0",
+          "file_offset": 2740976,
+          "bytes": "807f180074044889f8c350e89003e7ff53488b5f084885db741248c7c0ffffff",
+          "method": "verified caller, constructor/vtable and instruction alignment"
+        },
+        {
+          "name": "player_from_entity",
+          "address": "0x2b5050",
+          "file_offset": 2838608,
+          "bytes": "488b4f088b4710488b51384c8b41404929d049c1e80341ffc84181e08f255df9",
+          "method": "verified caller, constructor/vtable and instruction alignment"
+        }
+      ]
+    }
+  }
+}

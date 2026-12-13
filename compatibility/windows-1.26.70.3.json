@@ -1,0 +1,32 @@
+{
+  "platform": "windows-x86_64",
+  "endstone": "0.11.17",
+  "python_abi": "cp314",
+  "bds": "1.26.70.3",
+  "network_protocol": 2259,
+  "bds_exe_sha256": "d3a63550e2a8c414941cfed0db71460ecf02b5abb62ce63d65eb9a44b6f684dd",
+  "endstone_runtime_sha256": "3485101b514426842ec092ed8938322ad685508875afd8e13d4cbda33bc4991f",
+  "bds_rva": {
+    "chunk_view_update": "0x1c38120",
+    "chunk_view_source_copy": "0x1c397a0",
+    "chunk_grid_destructor": "0x1c7b250",
+    "main_get_existing": "0x37ba6a0",
+    "main_create_new": "0x37ba9f0",
+    "get_or_load": "0x1c35410",
+    "dispatch_pending_chunk_tasks": "0x1c2f670",
+    "level_get_ticking_offsets": "0xdbdde0",
+    "main_chunk_source_vtable": "0xb979770",
+    "chunk_view_source_vtable": "0xb8e5830"
+  },
+  "runtime_rva": {
+    "dimension_get_handle": "0x11a490",
+    "level_get_handle": "0x93e60"
+  },
+  "sources": {
+    "endstone": "8504e04d2660d616a33fbe0730419e357f27d840"
+  },
+  "qualification_status": "pending-live-validation",
+  "runtime_configuration": {
+    "enable-script": true
+  }
+}

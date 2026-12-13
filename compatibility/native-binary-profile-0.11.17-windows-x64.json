@@ -1,0 +1,108 @@
+{
+  "schema": 1,
+  "bds_package": "1.26.70.3",
+  "endstone": "0.11.17",
+  "platform": "windows-x64",
+  "endstone_commit": "8504e04d2660d616a33fbe0730419e357f27d840",
+  "native_adapter_qualified": false,
+  "images": {
+    "BdsOffsets": {
+      "filename": "bedrock_server.exe",
+      "sha256": "d3a63550e2a8c414941cfed0db71460ecf02b5abb62ce63d65eb9a44b6f684dd",
+      "size_bytes": 244155768,
+      "sites": [
+        {
+          "name": "chunk_view_update",
+          "address": "0x1c38120",
+          "file_offset": 29586720,
+          "bytes": "5541574156415541545657534881eca8010000488dac248000000066440f7f9d",
+          "method": "verified caller, constructor/vtable and instruction alignment"
+        },
+        {
+          "name": "chunk_view_source_copy",
+          "address": "0x1c397a0",
+          "file_offset": 29592480,
+          "bytes": "5541574156415541545657534881ecb8010000488dac248000000048c7853001",
+          "method": "verified caller, constructor/vtable and instruction alignment"
+        },
+        {
+          "name": "chunk_grid_destructor",
+          "address": "0x1c7b250",
+          "file_offset": 29861456,
+          "bytes": "415741565657534883ec304889ce488b79484885ff0f849a0000004c8d76484c",
+          "method": "verified caller, constructor/vtable and instruction alignment"
+        },
+        {
+          "name": "main_get_existing",
+          "address": "0x37ba6a0",
+          "file_offset": 58432160,
+          "bytes": "56450fb60849bb25232284e49cf2cb4d31d948b8b3010000000100004c0fafc8",
+          "method": "verified caller, constructor/vtable and instruction alignment"
+        },
+        {
+          "name": "main_create_new",
+          "address": "0x37ba9f0",
+          "file_offset": 58433008,
+          "bytes": "5556574883ec50488d6c245048c745f8feffffff4c89c64889cf0fb645408844",
+          "method": "verified caller, constructor/vtable and instruction alignment"
+        },
+        {
+          "name": "get_or_load",
+          "address": "0x1c35410",
+          "file_offset": 29575184,
+          "bytes": "5541574156415541545657534881ec08010000488dac248000000048c7858000",
+          "method": "verified caller, constructor/vtable and instruction alignment"
+        },
+        {
+          "name": "dispatch_pending_chunk_tasks",
+          "address": "0x1c2f670",
+          "file_offset": 29551216,
+          "bytes": "5541574156415541545657534881ec38030000488dac2480000000440f298da0",
+          "method": "verified caller, constructor/vtable and instruction alignment"
+        },
+        {
+          "name": "level_get_ticking_offsets",
+          "address": "0xdbdde0",
+          "file_offset": 14406112,
+          "bytes": "488b8158060000c3cccccccccccccccc488b81580600004883c018c3cccccccc",
+          "method": "verified caller, constructor/vtable and instruction alignment"
+        },
+        {
+          "name": "main_chunk_source_vtable",
+          "address": "0xb979770",
+          "file_offset": 194481008,
+          "bytes": "00747e43010000007052c341010000009052c34101000000a0a67b4301000000",
+          "method": "verified caller, constructor/vtable and instruction alignment"
+        },
+        {
+          "name": "chunk_view_source_vtable",
+          "address": "0xb8e5830",
+          "file_offset": 193874992,
+          "bytes": "10ebc741010000007052c341010000009052c34101000000c0a3c34101000000",
+          "method": "verified caller, constructor/vtable and instruction alignment"
+        }
+      ]
+    },
+    "EndstoneOffsets": {
+      "filename": "endstone_runtime.dll",
+      "sha256": "3485101b514426842ec092ed8938322ad685508875afd8e13d4cbda33bc4991f",
+      "size_bytes": 3990016,
+      "sites": [
+        {
+          "name": "dimension_get_handle",
+          "address": "0x11a490",
+          "file_offset": 1153168,
+          "bytes": "56574883ec38488b51104885d27451837a0800744b8b42080f1f840000000000",
+          "method": "verified caller, constructor/vtable and instruction alignment"
+        },
+        {
+          "name": "level_get_handle",
+          "address": "0x93e60",
+          "file_offset": 602720,
+          "bytes": "488b4110c3cccccccccccccccccccccc564883ec404889d6488b05c118300048",
+          "method": "verified caller, constructor/vtable and instruction alignment"
+        }
+      ]
+    }
+  }
+}
