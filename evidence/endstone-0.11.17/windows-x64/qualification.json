@@ -1,0 +1,61 @@
+{
+  "platform": "windows",
+  "endstone": "0.11.17",
+  "bds": "1.26.70.3",
+  "enable_script": true,
+  "passed": true,
+  "connected_client_tested": false,
+  "checks": [
+    {
+      "test": "exact native hooks installed",
+      "passed": true
+    },
+    {
+      "test": "headless fixture has no players",
+      "passed": true
+    },
+    {
+      "test": "cleanup evicts unprotected ticking-area chunk",
+      "passed": true
+    },
+    {
+      "test": "cleanup preserves manual pin",
+      "passed": true
+    },
+    {
+      "test": "disabling cleanup restores vanilla residency",
+      "passed": true
+    },
+    {
+      "test": "saved block survives native eviction and reload",
+      "passed": true
+    },
+    {
+      "test": "native plugins shut down cleanly",
+      "passed": true
+    },
+    {
+      "test": "matching bundle wheel loads both plugins",
+      "passed": true
+    },
+    {
+      "test": "chunk policy survives restart",
+      "passed": true
+    },
+    {
+      "test": "saved block survives full server restart",
+      "passed": true
+    },
+    {
+      "test": "bundle plugins shut down cleanly",
+      "passed": true
+    }
+  ],
+  "artifacts": {
+    "endstone_worldchunks.dll": "8aa3a2f51c02ad95291881a43d9d73169cc033a365546ef820b61402d40c9939",
+    "endstone_worldchunks_optimizer.dll": "a0424626c6caaf08668ea04800b6a80a8893cc586499bb8ff7372284e155f678",
+    "endstone_worldchunks_bundle-0.3.6-py3-none-win_amd64.whl": "ded05b983a9a4c713d2539ff4688ebda7d93f5ba47f2a636865b682667096da0"
+  },
+  "source_commit": "bea6254555e6937385842b2865a32a3141a285e3",
+  "qualification_workflow": "https://github.com/TheNINJALLO/endstone-worldchunks/actions/runs/49140070813"
+}

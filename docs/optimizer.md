@@ -2,7 +2,7 @@
 
 Install WorldChunks and WorldChunks Optimizer from the same release, or install
 the platform wheel containing both. See the [installation instructions](../README.md#install).
-Both plugins require the matching BDS 1.26.65.1 and Endstone 0.11.16 CPython 3.14 binaries.
+Both plugins require the matching BDS 1.26.70.3 and Endstone 0.11.17 CPython 3.14 binaries.
 
 Operators configure it with `/wco`. Permission: `worldchunks.optimizer.admin`, granted to operators by default.
 
@@ -60,13 +60,13 @@ Default saved configuration at `plugins/worldchunks_optimizer/config.json`:
 | Setting | Allowed values |
 | --- | --- |
 | `compatibility_mode` | `true` leaves retention/simulation to Bedrock; `false` enables forced cleanup and the simulation cap |
-| `keep_radius` | 1–32 chunks |
-| `simulation_radius` | 1–keep_radius; also capped by the original BDS ticking offsets |
-| `cleanup_interval_seconds` | 0 disables the timer; otherwise 1–86400 |
+| `keep_radius` | 1â€“32 chunks |
+| `simulation_radius` | 1â€“keep_radius; also capped by the original BDS ticking offsets |
+| `cleanup_interval_seconds` | 0 disables the timer; otherwise 1â€“86400 |
 | `tps_threshold` | 0 disables TPS cleanup; otherwise greater than 0 through 20 |
-| `low_tps_seconds` | 1–300 |
-| `tps_cooldown_seconds` | 1–3600 |
-| `batch_size` | 1–512 candidate chunks processed each server tick |
+| `low_tps_seconds` | 1â€“300 |
+| `tps_cooldown_seconds` | 1â€“3600 |
+| `batch_size` | 1â€“512 candidate chunks processed each server tick |
 
 `/wco set` validates and saves changes immediately. `/wco reload` validates the complete file before applying it. Invalid changes leave the active configuration intact. Radius/configuration changes clear the previous temporary rules and restart the scheduling timers. The optimizer is enabled by default; `/wco off` persists the disabled state.
 
