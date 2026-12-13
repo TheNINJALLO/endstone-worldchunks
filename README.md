@@ -1,12 +1,24 @@
-# WorldChunks 0.3.6 candidate
+# WorldChunks 0.3.6
 
-Chunk control and automatic cleanup for **Endstone 0.11.17**,
-**BDS 1.26.70.3 / runtime 26.70**, protocol **2259**, and **CPython 3.14**.
+Chunk control and automatic cleanup for **Endstone 0.11.17**, **BDS 1.26.70.3 /
+runtime 26.70**, protocol **2259**, and **CPython 3.14** on Linux and Windows x86-64.
 
-The candidate updates Linux and Windows hooks, exact binary guards, and the
-Linux player handle bridge for the new runtime. Both platforms must pass builds
-and disposable-server qualification before release. Aggressive cleanup remains
-opt-in through compatibility-mode configuration.
+Both platforms passed native builds and all 11 headless runtime checks, including
+cleanup, manual pin protection, vanilla restoration, saved-block recovery,
+matching wheel startup, policy/data restart persistence and clean shutdown.
+Qualification used `enable-script=true` and no connected players.
 
-See [the exact target](compatibility/bds-1.26.70.json) and
-[the previous qualified release](docs/history/endstone-0.11.16.md).
+## Install
+
+Download the matching platform assets from the [v0.3.6 release](https://github.com/TheNINJALLO/endstone-worldchunks/releases/tag/v0.3.6).
+Install either the platform bundle wheel or both native plugins in `plugins/`.
+Replace older WorldChunks files while the server is stopped and preserve the
+configuration folders. Restart and check `/wc status` and `/wco status`.
+
+Use Python 3.14 with `endstone==0.11.17`. Linux native binaries require glibc 2.38
+or newer. The optimizer requires WorldChunks. Automatic aggressive cleanup
+remains opt-in through compatibility-mode configuration.
+
+See the [commands](docs/commands.md), [optimizer guide](docs/optimizer.md),
+[build instructions](docs/building.md), and [qualification record](compatibility/bds-1.26.70.json).
+The previous release documentation is [preserved here](docs/history/endstone-0.11.16.md).

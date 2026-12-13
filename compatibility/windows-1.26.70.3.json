@@ -25,8 +25,10 @@
   "sources": {
     "endstone": "8504e04d2660d616a33fbe0730419e357f27d840"
   },
-  "qualification_status": "pending-live-validation",
+  "qualification_status": "qualified-headless",
   "runtime_configuration": {
     "enable-script": true
-  }
+  },
+  "qualification_evidence": "evidence/endstone-0.11.17/windows-x64/qualification.json",
+  "qualification_workflow": "https://github.com/TheNINJALLO/endstone-worldchunks/actions/runs/49140070813"
 }

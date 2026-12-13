@@ -4,7 +4,7 @@
   "game_version": "1.26.70",
   "bds_package": "1.26.70.3",
   "bds_runtime": "26.70",
-  "bds_runtime_status": "Published runtime and official BDS binaries verified; native candidate awaits both platform builds and live qualification.",
+  "bds_runtime_status": "Exact 0.11.17 runtime and BDS 1.26.70.3 validated on Linux and Windows.",
   "endstone": {
     "minimum_version": "0.11.11",
     "requirement": ">=0.11.11",
@@ -37,7 +37,7 @@
       }
     }
   },
-  "status": "mapped-offline-linux-x64-and-windows-x64",
+  "status": "qualified-linux-x64-and-windows-x64",
   "server_files": {
     "windows-x64": {
       "archive": {
@@ -77,16 +77,20 @@
     "upstream_check": "evidence/endstone-0.11.17/upstream-check.json"
   },
   "network_protocol": 2259,
-  "qualified_platforms": [],
-  "unqualified_platforms": {
-    "linux-x64": "Native port and runtime qualification pending",
-    "windows-x64": "Native port and runtime qualification pending"
-  },
-  "native_release_ready": false,
-  "publication_status": "local-unpublished",
-  "qualification_required": [
-    "Build native plugins and matching bundle wheels on Linux and Windows.",
-    "Pass both platforms' cleanup, pin protection, vanilla restoration, saved-block recovery, restart persistence and clean shutdown gates."
+  "qualified_platforms": [
+    "linux-x64",
+    "windows-x64"
   ],
-  "policy": "The source tag and server hashes identify the requested target. Native support requires exact runtime fingerprints and independent qualification; offline preparation does not enable native hooks."
+  "unqualified_platforms": {},
+  "native_release_ready": true,
+  "publication_status": "stable",
+  "qualification_required": [],
+  "policy": "The source tag and server hashes identify the requested target. Native support requires exact runtime fingerprints and independent qualification; offline preparation does not enable native hooks.",
+  "qualification_evidence": [
+    "evidence/endstone-0.11.17/linux-x64/qualification.json",
+    "evidence/endstone-0.11.17/windows-x64/qualification.json"
+  ],
+  "qualification_workflow": "https://github.com/TheNINJALLO/endstone-worldchunks/actions/runs/49140070813",
+  "qualified_source_commit": "bea6254555e6937385842b2865a32a3141a285e3",
+  "qualification_scope": "Both platforms passed all 11 headless checks: native cleanup, manual pin protection, vanilla restoration, saved-block recovery, bundle startup, policy/data restart persistence and clean shutdown. No connected client was used."
 }

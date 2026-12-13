@@ -1,3 +1,11 @@
+# WorldChunks 0.3.6 qualification
+
+Linux and Windows passed native builds, policy tests, Python compatibility tests, and all 11 headless live/restart checks on Endstone 0.11.17 / BDS 1.26.70.3. No connected client was used.
+
+[Successful workflow](https://github.com/TheNINJALLO/endstone-worldchunks/actions/runs/49140070813). Exact artifact hashes are recorded under `evidence/endstone-0.11.17/`.
+
+## Previous validation
+
 # Endstone 0.11.16 / BDS 1.26.65.1 qualification
 
 WorldChunks **0.3.5** passed native compilation and 11 headless runtime checks on each of Linux and Windows with **CPython 3.14**, protocol **2225**, and `enable-script=true`. The checks cover hook installation, chunk eviction, manual pin protection, vanilla restoration, saved-block eviction/reload, matching bundle startup, policy/data restart persistence and clean shutdown. Ten Python tests and the Linux optimizer/protection policy suites also passed.
