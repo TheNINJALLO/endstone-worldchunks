@@ -762,7 +762,11 @@ struct Native::Impl {
                             }
                         }
                         auto chunk = existing(dim, {x + dx, z + dz});
-                        if (!chunk || field<uint8_t>(chunk.get(), abi::chunk_state) != 11) {
+                        // Retention does not force unrequested chunks beyond a
+                        // client's view to load. Always recover the occupied
+                        // chunk, and finish any already requested neighbors.
+                        if ((!chunk && dx == 0 && dz == 0) ||
+                            (chunk && field<uint8_t>(chunk.get(), abi::chunk_state) != 11)) {
                             footprint_ready = false;
                             break;
                         }
