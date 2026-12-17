@@ -2,7 +2,7 @@
 
 Linux and Windows passed native builds, policy tests, Python compatibility tests, and all 11 headless live/restart checks on Endstone 0.11.18 / BDS 1.26.71.1. No connected client was used.
 
-[Successful workflow](https://github.com/TheNINJALLO/endstone-worldchunks/actions/runs/49140070813). Exact artifact hashes are recorded under `evidence/endstone-0.11.18/`.
+[Successful workflow](https://github.com/TheNINJALLO/endstone-worldchunks/actions/runs/49943407417). Exact artifact hashes are recorded under `evidence/endstone-0.11.18/`.
 
 ## Previous validation
 

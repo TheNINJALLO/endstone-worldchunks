@@ -1,10 +1,9 @@
-## 0.3.6 - Endstone 0.11.17 / Bedrock 26.70
-
 ## 0.3.7 - Endstone 0.11.18 / Bedrock 26.71
 
-- Updated exact binary fingerprints and native hooks for BDS 1.26.71.1.
-- Native build, live qualification and release packaging are under validation.
+- Update exact native addresses, instruction fingerprints and runtime guards for BDS 1.26.71.1.
+- Native builds and disposable-server qualification passed.
 
+## 0.3.6 - Endstone 0.11.17 / Bedrock 26.70
 
 - Support BDS 1.26.70.3 / runtime 26.70 and Endstone 0.11.17 on Linux and Windows x86-64.
 - Refresh exact binary guards and chunk hooks, and adapt Linux native player access and Level ticking-offset dispatch.

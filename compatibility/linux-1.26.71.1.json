@@ -42,8 +42,11 @@
     "bedrock-server-data": "6a0233d17e397713c021e18ac0fbf309e06166c6",
     "remote-dev": "f1c81922ec248dc715125af0f7c9216e13f84085"
   },
-  "qualification_status": "pending-live-validation",
+  "qualification_status": "qualified-headless",
   "runtime_configuration": {
     "enable-script": true
-  }
+  },
+  "qualification_evidence": "evidence/endstone-0.11.18/linux-x64/qualification.json",
+  "qualification_workflow": "https://github.com/TheNINJALLO/endstone-worldchunks/actions/runs/49943407417",
+  "qualified_source_commit": "bdc2ea27f536a43e63b99c2eb41e5babb7844b8f"
 }
