@@ -1,0 +1,49 @@
+{
+  "platform": "linux-x86_64",
+  "endstone": "0.11.18",
+  "python_abi": "cp314",
+  "bds": "1.26.71.1",
+  "network_protocol": 2259,
+  "linux_archive_sha256": "dfc2a3ff333d486442b774afac16ea1ef45bdb6f52bdd894add89573fbba2bb6",
+  "windows_archive_sha256": "eb4e3845b3d4bb31b4bbb520fa0c102e4106e2f94df3dd9b17dc57273d2d29ed",
+  "bds_elf_sha256": "e8acca93e468e523677c2958c9c93c1aab8e26e85c38a7cced9aa1c85514c765",
+  "endstone_runtime_sha256": "a692f0fd9d605695390842ccfe4c704cebb22783a94b79bfbe3656814edbabf8",
+  "bds_rva": {
+    "chunk_view_source_ctor": "0xcd3ab60",
+    "chunk_view_source_copy": "0xcd3bf60",
+    "chunk_view_source_dtor": "0xcd3d950",
+    "chunk_view_source_deleting_dtor": "0xcd3d980",
+    "embedded_chunk_view_dtor": "0x42b8080",
+    "main_get_existing": "0xccab0c0",
+    "main_create_new": "0xccab2c0",
+    "get_or_load": "0xcd381b0",
+    "dispatch_pending_chunk_tasks": "0xcd33ec0",
+    "dimension_flush_chunk_garbage_collector": "0xcc79f80",
+    "native_shared_mutex_lock": "0x379e390",
+    "native_shared_mutex_unlock": "0x379e460",
+    "player_get_ticking_offsets": "0xc14dfa0",
+    "level_get_ticking_offsets": "0xcb9cb50",
+    "main_chunk_source_vtable_address_point": "0xfcc9b98"
+  },
+  "runtime_rva": {
+    "dimension_get_handle": "0x213720",
+    "level_get_handle": "0x2149d0",
+    "stack_storage_from_weak": "0x2b1580",
+    "stack_storage_has_value": "0x2b1740",
+    "stack_storage_get_ref": "0x2b1750",
+    "player_from_entity": "0x2ca3e0"
+  },
+  "sources": {
+    "endstone": "d90d27a2add4991c5fd24c6440bf80f3bedc92e5",
+    "bedrock-protocol": "e15ec630d3d1fb983e8601571e54b59a886896c4",
+    "protocol-docs": "0db6185921974b5aba4a30af33a5eed842dd2cb9",
+    "protocol-dumper": "dc823fc11d69a8ed53774b1a84c99cf12e75b401",
+    "dwarf2cpp": "a7d9ff3d188c4a7d19920d76fa9ae3370fc75776",
+    "bedrock-server-data": "6a0233d17e397713c021e18ac0fbf309e06166c6",
+    "remote-dev": "f1c81922ec248dc715125af0f7c9216e13f84085"
+  },
+  "qualification_status": "pending-live-validation",
+  "runtime_configuration": {
+    "enable-script": true
+  }
+}

@@ -101,7 +101,7 @@ class WorldChunksPlugin : public endstone::Plugin {
             native_ = std::make_unique<worldchunks::Native>(getServer());
             native_->install();
             api_native = native_.get();
-            getLogger().info("Exact BDS 1.26.70.3 / Endstone 0.11.17 binary checks passed; chunk hooks installed.");
+            getLogger().info("Exact BDS 1.26.71.1 / Endstone 0.11.18 binary checks passed; chunk hooks installed.");
         }
         catch (const std::exception& e) {
             getLogger().error("Native adapter unavailable: {}", e.what());
@@ -272,9 +272,9 @@ class WorldChunksPlugin : public endstone::Plugin {
         return true;
     }
 };
-ENDSTONE_PLUGIN("worldchunks", "0.3.6", WorldChunksPlugin)
+ENDSTONE_PLUGIN("worldchunks", "0.3.7", WorldChunksPlugin)
 {
-    description = "Native chunk residency control for the exact BDS 1.26.70.3 build";
+    description = "Native chunk residency control for the exact BDS 1.26.71.1 build";
     load = endstone::PluginLoadOrder::Startup;
     permission("worldchunks.admin")
         .description("Manage native chunk residency")

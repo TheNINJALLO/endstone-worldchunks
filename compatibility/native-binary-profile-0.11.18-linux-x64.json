@@ -1,0 +1,194 @@
+{
+  "schema": 1,
+  "bds_package": "1.26.71.1",
+  "endstone": "0.11.18",
+  "platform": "linux-x64",
+  "endstone_commit": "d90d27a2add4991c5fd24c6440bf80f3bedc92e5",
+  "native_adapter_qualified": false,
+  "images": {
+    "BdsOffsets": {
+      "filename": "bedrock_server",
+      "sha256": "e8acca93e468e523677c2958c9c93c1aab8e26e85c38a7cced9aa1c85514c765",
+      "size_bytes": 266428720,
+      "sites": [
+        {
+          "name": "chunk_view_source_ctor",
+          "address": "0xcd3ab60",
+          "file_offset": 215194464,
+          "bytes": "554157415641545389d54989f64889fb4c8b7e28488d05d58c0c03488907488b",
+          "method": "unique-normalized-function",
+          "previous_address": "0xcd11e20"
+        },
+        {
+          "name": "chunk_view_source_copy",
+          "address": "0xcd3bf60",
+          "file_offset": 215199584,
+          "bytes": "554157415641554154534881ecf80100004889f54989fc488b8610020000488b",
+          "method": "unique-normalized-function",
+          "previous_address": "0xcd13220"
+        },
+        {
+          "name": "chunk_view_source_dtor",
+          "address": "0xcd3d950",
+          "file_offset": 215206224,
+          "bytes": "534889fb488d0575f7f8024889074881c780000000e816a757f74889df5be90d",
+          "method": "unique-normalized-function",
+          "previous_address": "0xcd14c10"
+        },
+        {
+          "name": "chunk_view_source_deleting_dtor",
+          "address": "0xcd3d980",
+          "file_offset": 215206272,
+          "bytes": "534889fb488d0545f7f8024889074881c780000000e8e6a657f74889dfe8dea0",
+          "method": "unique-normalized-function",
+          "previous_address": "0xcd14c40"
+        },
+        {
+          "name": "embedded_chunk_view_dtor",
+          "address": "0x42b8080",
+          "file_offset": 69955712,
+          "bytes": "534883ec104889fb4881c79000000048895c2408488d742408e8c2000000488d",
+          "method": "unique-normalized-function",
+          "previous_address": "0x428fea0"
+        },
+        {
+          "name": "main_get_existing",
+          "address": "0xccab0c0",
+          "file_offset": 214606016,
+          "bytes": "415653504889fb488d7e704889d6e84d4703004885c074294989c60f57c00f11",
+          "method": "unique-normalized-function",
+          "previous_address": "0xcc82380"
+        },
+        {
+          "name": "main_create_new",
+          "address": "0xccab2c0",
+          "file_offset": 214606528,
+          "bytes": "4157415641554154534883ec204989d64989f74889fb488b76304885f6741248",
+          "method": "unique-normalized-function",
+          "previous_address": "0xcc82580"
+        },
+        {
+          "name": "get_or_load",
+          "address": "0xcd381b0",
+          "file_offset": 215183792,
+          "bytes": "554157415641554154534881ecb80000004489c589cb4989d44989fe488b0648",
+          "method": "unique-normalized-function",
+          "previous_address": "0xcd0f470"
+        },
+        {
+          "name": "dispatch_pending_chunk_tasks",
+          "address": "0xcd33ec0",
+          "file_offset": 215166656,
+          "bytes": "554157415641554154534881ece8020000897424240fb6474884c00f85441d00",
+          "method": "unique-normalized-function",
+          "previous_address": "0xcd0b180"
+        },
+        {
+          "name": "dimension_flush_chunk_garbage_collector",
+          "address": "0xcc79f80",
+          "file_offset": 214404992,
+          "bytes": "4881c728030000e9a4940900cccccccc41574156534889fb4c8bb7980400004c",
+          "method": "unique-normalized-function",
+          "previous_address": "0xcc51240"
+        },
+        {
+          "name": "native_shared_mutex_lock",
+          "address": "0x379e390",
+          "file_offset": 58315664,
+          "bytes": "41574156534883ec104889fb48893c24c644240801e8160200008b8388000000",
+          "method": "unique-normalized-function",
+          "previous_address": "0x3798510"
+        },
+        {
+          "name": "native_shared_mutex_unlock",
+          "address": "0x379e460",
+          "file_offset": 58315872,
+          "bytes": "534889fbe857010000c78388000000000000004889dfe8750100004883c32848",
+          "method": "unique-normalized-function",
+          "previous_address": "0x37985e0"
+        },
+        {
+          "name": "player_get_ticking_offsets",
+          "address": "0xc14dfa0",
+          "file_offset": 202690464,
+          "bytes": "488bbff0010000488b07ffa038080000504883c708be01000000e8b186aa0184",
+          "method": "unique-normalized-function",
+          "previous_address": "0xc125370"
+        },
+        {
+          "name": "level_get_ticking_offsets",
+          "address": "0xcb9cb50",
+          "file_offset": 213498704,
+          "bytes": "488b8718060000c3cccccccccccccccc488b87180600004883c018c3cccccccc",
+          "method": "unique-normalized-function",
+          "previous_address": "0xcb73e10"
+        },
+        {
+          "name": "main_chunk_source_vtable_address_point",
+          "address": "0xfcc9b98",
+          "file_offset": 265059224,
+          "bytes": "0000000000000000000000000000000000000000000000000000000000000000",
+          "method": "relocated-callback-table",
+          "previous_address": "0xfc9fe18"
+        }
+      ],
+      "gnu_build_id": "b9aa49a6238d1396c70ab046469cbf3aaf11de55"
+    },
+    "EndstoneOffsets": {
+      "filename": "libendstone_runtime.so",
+      "sha256": "a692f0fd9d605695390842ccfe4c704cebb22783a94b79bfbe3656814edbabf8",
+      "size_bytes": 96018177,
+      "sites": [
+        {
+          "name": "dimension_get_handle",
+          "address": "0x213720",
+          "file_offset": 2176800,
+          "bytes": "415653504889fb488b7f104885ff745a488b47084883f8ff7450488b4708e8ed",
+          "method": "named-symbol",
+          "previous_address": "0x209ec0"
+        },
+        {
+          "name": "level_get_handle",
+          "address": "0x2149d0",
+          "file_offset": 2181584,
+          "bytes": "488b4710c366662e0f1f840000000000be10000000e966c7edff660f1f440000",
+          "method": "named-symbol",
+          "previous_address": "0x20b150"
+        },
+        {
+          "name": "stack_storage_from_weak",
+          "address": "0x2b1580",
+          "file_offset": 2823552,
+          "bytes": "41574156534883ec304989f74889fbc60700c64718004889f7e88202000084c0",
+          "method": "named-symbol",
+          "previous_address": "0x29d120"
+        },
+        {
+          "name": "stack_storage_has_value",
+          "address": "0x2b1740",
+          "file_offset": 2824000,
+          "bytes": "0fb64718c366662e0f1f840000000000807f180074044889f8c350e8f0f4e5ff",
+          "method": "named-symbol",
+          "previous_address": "0x29d2e0"
+        },
+        {
+          "name": "stack_storage_get_ref",
+          "address": "0x2b1750",
+          "file_offset": 2824016,
+          "bytes": "807f180074044889f8c350e8f0f4e5ff53488b5f084885db741248c7c0ffffff",
+          "method": "named-symbol",
+          "previous_address": "0x29d2f0"
+        },
+        {
+          "name": "player_from_entity",
+          "address": "0x2ca3e0",
+          "file_offset": 2925536,
+          "bytes": "488b4f088b4710488b51384c8b41404929d049c1e80341ffc84181e08f255df9",
+          "method": "named-symbol",
+          "previous_address": "0x2b5050"
+        }
+      ],
+      "gnu_build_id": "7f409c783c56d293d8ffef980e3fa4eec4340b57"
+    }
+  }
+}

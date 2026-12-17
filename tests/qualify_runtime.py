@@ -18,8 +18,8 @@ ROOT = Path(__file__).resolve().parents[1]
 WINDOWS = os.name == "nt"
 PLATFORM = "windows" if WINDOWS else "linux"
 ARCHIVE_SHA256 = {
-    "linux": "495b0440c31fe2eb721fe9a3c57144456dda202e70c464fac96dc501670560fb",
-    "windows": "f6ab4f35d22a74bfe2cb578fe071d58a99ff37bda49baff455319dfd6a9cc82c",
+    "linux": "dfc2a3ff333d486442b774afac16ea1ef45bdb6f52bdd894add89573fbba2bb6",
+    "windows": "eb4e3845b3d4bb31b4bbb520fa0c102e4106e2f94df3dd9b17dc57273d2d29ed",
 }
 
 
@@ -95,7 +95,7 @@ def main():
     archive = server_path / "bds.zip"
     suffix = "win" if WINDOWS else "linux"
     request = urllib.request.Request(
-        f"https://www.minecraft.net/bedrockdedicatedserver/bin-{suffix}/bedrock-server-1.26.70.3.zip",
+        f"https://www.minecraft.net/bedrockdedicatedserver/bin-{suffix}/bedrock-server-1.26.71.1.zip",
         headers={"User-Agent": "Mozilla/5.0 Endstone-WorldChunks-Qualification"},
     )
     with urllib.request.urlopen(request, timeout=60) as response, archive.open("wb") as output:
@@ -108,9 +108,9 @@ def main():
     endstone_spec = importlib.util.find_spec("endstone")
     runtime = Path(endstone_spec.origin).parent / ("endstone_runtime.dll" if WINDOWS else "libendstone_runtime.so")
     subprocess.run([sys.executable, str(ROOT / "scripts/verify_native_binary.py"),
-                    "--profile", str(ROOT / f"compatibility/native-binary-profile-0.11.17-{PLATFORM}-x64.json"),
+                    "--profile", str(ROOT / f"compatibility/native-binary-profile-0.11.18-{PLATFORM}-x64.json"),
                     "--bds", str(executable), "--endstone-runtime", str(runtime)], check=True)
-    (server_path / "version.txt").write_text("26.70", encoding="utf-8")
+    (server_path / "version.txt").write_text("26.71", encoding="utf-8")
     properties_path = server_path / "server.properties"
     properties = dict(line.split("=", 1) for line in properties_path.read_text().splitlines() if "=" in line and not line.startswith("#"))
     properties.update({"server-name": "WorldChunks disposable qualification", "enable-script": "true",
@@ -186,7 +186,7 @@ def main():
             except Exception:
                 server.process.kill()
                 server.process.wait(timeout=10)
-    result = {"platform": PLATFORM, "endstone": "0.11.17", "bds": "1.26.70.3", "enable_script": True,
+    result = {"platform": PLATFORM, "endstone": "0.11.18", "bds": "1.26.71.1", "enable_script": True,
               "passed": True, "connected_client_tested": False, "checks": checks,
               "artifacts": {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in [*binaries, args.wheel]}}
     args.output.parent.mkdir(parents=True, exist_ok=True)

@@ -2,7 +2,7 @@
 
 Install WorldChunks and WorldChunks Optimizer from the same release, or install
 the platform wheel containing both. See the [installation instructions](../README.md#install).
-Both plugins require the matching BDS 1.26.70.3 and Endstone 0.11.17 CPython 3.14 binaries.
+Both plugins require the matching BDS 1.26.71.1 and Endstone 0.11.18 CPython 3.14 binaries.
 
 Operators configure it with `/wco`. Permission: `worldchunks.optimizer.admin`, granted to operators by default.
 

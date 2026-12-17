@@ -33,7 +33,7 @@ try:
         while True:
             log = (LAB / "windows-server.log").read_text(errors="replace")
             if (
-                "Unsupported BDS binary; expected Windows 1.26.70.3" in log
+                "Unsupported BDS binary; expected Windows 1.26.71.1" in log
                 and "Server started." in log
             ):
                 break
