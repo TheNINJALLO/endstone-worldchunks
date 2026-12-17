@@ -63,7 +63,7 @@ def build(platform, build_dir=None, output_dir=None):
 def build_sdk(output_dir=None):
     package = "endstone_worldchunks_api"
     info = f"{package}-{VERSION}.dist-info"
-    files = {f"endstone_worldchunks/{path.name}": path.read_bytes()
+    files = {f"endstone_worldchunks/{path.name}": path.read_text(encoding="utf-8").encode("utf-8")
              for path in (ROOT / "python/endstone_worldchunks").iterdir()
              if path.suffix == ".py" or path.name == "py.typed"}
     files[f"{info}/METADATA"] = (
@@ -72,12 +72,14 @@ def build_sdk(output_dir=None):
         "License: MIT\nRequires-Python: >=3.14,<3.15\nRequires-Dist: endstone==0.11.18\n\n"
     ).encode()
     files[f"{info}/WHEEL"] = b"Wheel-Version: 1.0\nRoot-Is-Purelib: true\nTag: py3-none-any\n"
-    files[f"{info}/licenses/LICENSE"] = (ROOT / "LICENSE").read_bytes()
+    files[f"{info}/licenses/LICENSE"] = (ROOT / "LICENSE").read_text(encoding="utf-8").encode("utf-8")
     destination = (Path(output_dir) if output_dir else ROOT / "dist") / f"{package}-{VERSION}-py3-none-any.whl"
-    return write_wheel(files, info, destination)
+    # This small, pure wheel must be byte-identical on both OSes, independently
+    # of their zlib versions. Native bundle wheels still compress their binaries.
+    return write_wheel(files, info, destination, compression=zipfile.ZIP_STORED)
 
 
-def write_wheel(files, info, destination):
+def write_wheel(files, info, destination, compression=zipfile.ZIP_DEFLATED):
     records = io.StringIO(newline="")
     writer = csv.writer(records)
     for name, data in sorted(files.items()):
@@ -90,10 +92,11 @@ def write_wheel(files, info, destination):
     writer.writerow([f"{info}/RECORD", "", ""])
     files[f"{info}/RECORD"] = records.getvalue().encode()
     destination.parent.mkdir(parents=True, exist_ok=True)
-    with zipfile.ZipFile(destination, "w", zipfile.ZIP_DEFLATED) as archive:
+    with zipfile.ZipFile(destination, "w", compression) as archive:
         for name, data in sorted(files.items()):
             entry = zipfile.ZipInfo(name, (2026, 9, 19, 0, 0, 0))
-            entry.compress_type = zipfile.ZIP_DEFLATED
+            entry.compress_type = compression
+            entry.create_system = 3
             entry.external_attr = 0o644 << 16
             archive.writestr(entry, data)
     print(destination)
