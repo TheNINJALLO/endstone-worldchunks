@@ -26,8 +26,8 @@ exempts a bounded region from automatic cleanup, including a six-chunk generatio
 margin, without loading that region. Neither operation creates a ticking area.
 
 IDs belong to the owning plugin. Two plugins may use the same ID and coordinate;
-releasing one leaves the other's native ownership intact. Reacquiring the same
-owner/ID renews it in place; moving it requires release first. Tickets coexist
+releasing one leaves the other's native ownership intact. Reacquiring a ticket's
+owner/ID renews it in place; moving a ticket requires release first. Tickets coexist
 with manual pins. `/wc release` affects only the manual pin; `/wc reset` preserves
 API tickets. An explicit `/wc unload` cancels tickets at that coordinate and
 overrides protection. Acquisition rejects overlapping manual denies, including
@@ -65,7 +65,10 @@ def continue_job():
         ticket.close()
     except WorldChunksError as error:
         self.logger.error(f"Chunk job failed ({error.code}): {error}")
-        ticket.close()
+        try:
+            ticket.close()
+        except WorldChunksError:
+            pass  # Provider shutdown also releases owned resources.
 
 self.server.scheduler.run_task(self, continue_job, delay=1)
 ```

@@ -81,7 +81,7 @@ class Client {
     {
         return TicketInfo::parse(request("ticket.renew", {{"id", id}, {"ticks", ticks}}));
     }
-    bool releaseTicket(const std::string& id) const { return request("ticket.release", {{"id", id}}).at("released"); }
+    bool releaseTicket(const std::string& id) const { return released(request("ticket.release", {{"id", id}})); }
     Json tickets() const { return request("ticket.list"); }
     Ticket loadChunk(const std::string& id, const std::string& dimension, int x, int z, int ticks = 1200) const;
     Json protect(const std::string& id, const std::string& dimension, int x1, int z1, int x2, int z2, int ticks = 1200) const
@@ -89,7 +89,7 @@ class Client {
         return request("protection.acquire", {{"id", id}, {"dimension", dimension}, {"x1", x1}, {"z1", z1},
                                                {"x2", x2}, {"z2", z2}, {"ticks", ticks}});
     }
-    bool releaseProtection(const std::string& id) const { return request("protection.release", {{"id", id}}).at("released"); }
+    bool releaseProtection(const std::string& id) const { return released(request("protection.release", {{"id", id}})); }
     Json protections() const { return request("protection.list"); }
     Json releaseAll() const { return request("owner.release"); }
     Json retention() const { return request("retention.get"); }
@@ -98,6 +98,13 @@ class Client {
     const std::string& owner() const { return owner_; }
 
   private:
+    static bool released(const Json& value)
+    {
+        if (!value.is_object() || !value.contains("released") || !value.at("released").is_boolean()) {
+            throw Error("protocol_error", "Malformed WorldChunks release response");
+        }
+        return value.at("released");
+    }
     std::string owner_;
     Transport transport_;
 };

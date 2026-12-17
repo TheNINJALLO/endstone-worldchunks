@@ -4,6 +4,7 @@
 - Load chunks with owner-scoped tickets, asynchronous readiness, renewal, TTL and plugin-disable cleanup; preserve independent plugin/manual ownership.
 - Add owner-scoped protection leases and atomic persisted retention patches through the optimizer.
 - Package the Python SDK in bundle wheels and a standalone wheel; include C++ headers and API documentation in platform ZIPs.
+- Advertise bundled native providers during dependency resolution so dependent Python/C++ plugins load correctly.
 - Require both SDKs to pass native conformance probes in raw-plugin and bundle deployments on Linux and Windows.
 - Audit the supplied Linux archive and pin matching upstream research revisions, including protocol 2259 data.
 

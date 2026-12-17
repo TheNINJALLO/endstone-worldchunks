@@ -84,9 +84,11 @@ def verify_worldchunks(proof, files, platform, version):
                      "moving ticking mob releases old footprint",
                      "removing ticking ability releases the mob footprint"})
     require(proof.get("public_api") == 1, "Missing public API qualification")
+    expected.add("public API retention configuration survives restart")
     for phase in ("raw", "bundle"):
         expected.update({phase + " C++ SDK conformance", phase + " Python SDK conformance",
-                         phase + " plugin-disable cleanup preserves manual pin"})
+                         phase + " plugin-disable cleanup preserves manual pin",
+                         phase + " API ownership respects manual commands and denies"})
         for language, minimum in (("C++", 16), ("Python", 26)):
             report = next((c for c in proof["checks"] if c["test"] == phase + " " + language + " SDK conformance"), {})
             require(report.get("details", {}).get("passed", 0) >= minimum, "Incomplete SDK conformance")

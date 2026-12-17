@@ -139,6 +139,12 @@ class ApiTests(unittest.TestCase):
     def test_malformed_typed_payloads(self):
         self.assertCode("protocol_error", lambda: TicketInfo.parse({"resident": True}))
         self.assertCode("protocol_error", lambda: ChunkInfo.parse({"resident": "true"}))
+        for result in (None, {}, {"released": 1}):
+            self.reply = result
+            self.assertCode("protocol_error", lambda: self.client.release_ticket("job"))
+            self.assertCode("protocol_error", lambda: self.client.release_protection("job"))
+        self.reply = {"items": []}
+        self.assertCode("protocol_error", self.client.tickets)
 
 
 if __name__ == "__main__":

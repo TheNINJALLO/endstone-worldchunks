@@ -54,6 +54,12 @@ def _dimension(value):
     return aliases.get(value.lower().removeprefix("minecraft:"), value)
 
 
+def _released(value):
+    if not isinstance(value, dict) or type(value.get("released")) is not bool:
+        raise WorldChunksError("protocol_error", "Malformed release response")
+    return value["released"]
+
+
 @dataclass(frozen=True)
 class ChunkInfo:
     dimension: str
@@ -196,10 +202,13 @@ class WorldChunks:
                                             ticks=_integer(ticks, "ticks", 1, 72000)))
 
     def release_ticket(self, ticket_id: str) -> bool:
-        return self.request("ticket.release", id=_identifier(ticket_id, "id"))["released"]
+        return _released(self.request("ticket.release", id=_identifier(ticket_id, "id")))
 
     def tickets(self) -> list[TicketInfo]:
-        return [TicketInfo.parse(value) for value in self.request("ticket.list")]
+        values = self.request("ticket.list")
+        if not isinstance(values, list):
+            raise WorldChunksError("protocol_error", "Malformed ticket list")
+        return [TicketInfo.parse(value) for value in values]
 
     def protect(self, dimension, x1: int, z1: int, x2: int, z2: int, *, protection_id: str | None = None,
                 ticks: int = 1200) -> Protection:
@@ -211,7 +220,7 @@ class WorldChunks:
         return Protection(self, fields)
 
     def release_protection(self, protection_id: str) -> bool:
-        return self.request("protection.release", id=_identifier(protection_id, "id"))["released"]
+        return _released(self.request("protection.release", id=_identifier(protection_id, "id")))
 
     def protections(self):
         return self.request("protection.list")

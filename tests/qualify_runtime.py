@@ -74,7 +74,11 @@ class Server:
                     raise AssertionError(f"{command}: {line}")
             return False
         self.wait(complete, timeout=timeout)
-        return json.loads(result[0]) if marker in ("WORLDCHUNKS ", "WORLDCHUNKS_OPTIMIZER ", "WC_CPP_API ", "WC_PY_API ") else result[0]
+        return json.loads(result[0]) if marker in ("WORLDCHUNKS ", "WORLDCHUNKS_OPTIMIZER ", "WORLDCHUNKS_API ", "WC_CPP_API ", "WC_PY_API ") else result[0]
+
+    def api(self, operation, **fields):
+        request = {**fields, "api": 1, "op": operation, "owner": "console"}
+        return self.command("wc api " + json.dumps(request, separators=(",", ":")).encode().hex(), "WORLDCHUNKS_API ")
 
     def stop(self):
         if self.process and self.process.poll() is None:
@@ -106,7 +110,19 @@ def run_sdk_checks(server, check, phase):
     check(phase + " plugin-disable cleanup preserves manual pin",
           state["api_tickets"] == state["api_protections"] == 0 and state["pins"] == 1 and
           server.command("wc inspect Overworld 0 0 --json")["ready"])
+    assert server.api("ticket.acquire", id="operator", dimension="Overworld", x=0, z=0)["ok"]
     server.command("wc release Overworld 0 0 --json")
+    assert server.command("wc inspect Overworld 0 0 --json")["api_tickets"] == 1
+    assert server.command("wc inspect Overworld 0 0 --json")["ready"]
+    server.command("wc reset --json")
+    assert server.api("ticket.get", id="operator")["ok"], "Manual reset must preserve API ownership"
+    server.command("wc unload Overworld 0 0 --json")
+    assert server.api("ticket.get", id="operator")["error"]["code"] == "not_found"
+    assert server.api("ticket.acquire", id="blocked", dimension="Overworld", x=1, z=0)["error"]["code"] == "conflict"
+    assert server.api("protection.acquire", id="blocked", dimension="Overworld", x1=0, z1=0, x2=0, z2=0)["error"]["code"] == "conflict"
+    server.command("wc allow Overworld 0 0 --json")
+    server.command("wc radius 2 --json")
+    check(phase + " API ownership respects manual commands and denies", server.command("wc status --json")["api_tickets"] == 0)
     server.command("tickingarea remove sdk_origin", "Removed")
 
 
@@ -203,6 +219,8 @@ def main():
         opt("set retain_ticking_areas true")
         opt("set compatibility_mode true")
         run_sdk_checks(server, check, "raw")
+        saved = server.api("retention.configure", settings={"keep_radius": 3, "simulation_radius": 1})
+        assert saved["ok"] and saved["result"]["config"]["keep_radius"] == 3
         server.stop()
         check("native plugins shut down cleanly", True)
         shutil.copyfile(server.log, server_path / "native-server.log")
@@ -213,6 +231,8 @@ def main():
         server.start()
         check("matching bundle wheel loads both plugins", True)
         check("chunk policy survives restart", server.command("wc status --json")["simulation_radius_cap"] == 2)
+        config = opt("status")["config"]
+        check("public API retention configuration survives restart", config["keep_radius"] == 3 and config["simulation_radius"] == 1)
         server.command("tickingarea add circle 8 0 8 2 api_restart true", "Added ticking area")
         server.command("wc load Overworld 2 0 --json")
         server.wait(lambda: inspect(2).get("state") == 11)

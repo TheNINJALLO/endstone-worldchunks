@@ -90,6 +90,9 @@ int main()
     check(released == 2);
     Client broken("a", Client::Transport([](const std::string&) { return "{"; }));
     rejects("protocol_error", [&] { broken.status(); });
+    Client badRelease("a", Client::Transport([](const std::string&) { return R"({"api":1,"ok":true,"result":{"released":1}})"; }));
+    rejects("protocol_error", [&] { badRelease.releaseTicket("job"); });
+    rejects("protocol_error", [&] { badRelease.releaseProtection("job"); });
     rejects("protocol_error", [&] { TicketInfo::parse(Json{{"resident", 1}}); });
     check(blockToChunk(-0.01) == -1 && blockToChunk(-16) == -1 && blockToChunk(-16.01) == -2 && blockToChunk(16) == 1);
     rejects("invalid_request", [&] { blockToChunk(std::numeric_limits<double>::infinity()); });
