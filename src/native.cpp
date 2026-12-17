@@ -752,13 +752,25 @@ struct Native::Impl {
                     continue;
                 }
                 const auto& [dim, x, z] = key;
-                auto chunk = existing(dim, {x, z});
-                if (!chunk || field<uint8_t>(chunk.get(), abi::chunk_state) != 11) {
-                    s.optimizer_loading = true;
+                bool footprint_ready = true;
+                for (int dz = 1 - s.keep_radius; dz < s.keep_radius && footprint_ready; ++dz) {
+                    for (int dx = 1 - s.keep_radius; dx < s.keep_radius; ++dx) {
+                        {
+                            std::lock_guard guard(s.policy_mutex);
+                            if (s.denied.contains({dim, x + dx, z + dz})) {
+                                continue;
+                            }
+                        }
+                        auto chunk = existing(dim, {x + dx, z + dz});
+                        if (!chunk || field<uint8_t>(chunk.get(), abi::chunk_state) != 11) {
+                            footprint_ready = false;
+                            break;
+                        }
+                    }
                 }
+                s.optimizer_loading |= !footprint_ready;
                 windows.push_back({reinterpret_cast<uintptr_t>(dim), x, z,
-                                   s.spawn_pending || s.grace_ticks > 0 || !chunk ||
-                                       field<uint8_t>(chunk.get(), abi::chunk_state) != 11});
+                                   s.spawn_pending || s.grace_ticks > 0 || !footprint_ready});
             }
             const bool window_changed = windows != s.player_windows;
             s.player_windows = std::move(windows);
@@ -1402,7 +1414,16 @@ Json Native::optimizer(const Json& request)
         const bool retain_areas = request.value("retain_ticking_areas", true);
         const bool retain_mobs = request.value("retain_ticking_mobs", true);
         impl_->captureOffsets();
-        impl_->clearOptimizerRules();
+        const bool was_active = s.optimizer_enabled && !s.compatibility_mode;
+        const bool stays_active = enabled && !compatible;
+        if (!was_active || !stays_active) {
+            impl_->clearOptimizerRules();
+        }
+        else {
+            // Configuration edits must not forget the existing blocked view.
+            // The next player-window update releases only newly retained keys.
+            s.cleanup_queue.clear();
+        }
         {
             std::lock_guard guard(s.policy_mutex);
             s.optimizer_enabled = enabled;
@@ -1421,7 +1442,7 @@ Json Native::optimizer(const Json& request)
             s.cleanup_requested = true;
             s.cleanup_reason = "policy_changed";
         }
-        if (enabled) {
+        if (enabled && !was_active) {
             s.grace_ticks = 100;
         }
         impl_->applyRadius();

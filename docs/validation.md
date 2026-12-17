@@ -1,8 +1,8 @@
 # WorldChunks 0.5.3 / bounded movement windows
 
 The policy suite replays a 9,025-coordinate view while moving its retained
-center. Ready footprints stay at 1/9/25 chunks; unfinished destinations receive
-only a 13x13 recovery window, with dimension isolation and retirement of old
+center. Ready footprints stay at 1/9/25 chunks; unfinished footprints receive
+only a six-chunk generation margin, with dimension isolation and retirement of old
 positions. Native SDK probes require movement-policy 1 and confirm that recovery
 does not advertise a global cleanup pause. Native startup, ticking-owner,
 loading, cleanup and restart checks remain mandatory on all three runtimes.

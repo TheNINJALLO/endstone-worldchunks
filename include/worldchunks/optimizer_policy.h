@@ -26,7 +26,7 @@ struct PlayerRetentionWindow {
     bool contains(uintptr_t dim, int cx, int cz, int keep) const
     {
         return dim == dimension && (insideRetention(cx, cz, x, z, keep) ||
-                                    (recovering && insideRadius(cx, cz, x, z, 6)));
+                                    (recovering && insideRadius(cx, cz, x, z, keep + 5)));
     }
 };
 
