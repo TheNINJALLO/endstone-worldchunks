@@ -40,7 +40,7 @@ def run_retention_checks(server, opt, inspect, check):
         bootstraps.remove(name)
     try:
         add_bootstrap("wc_retention_mob_start", 328)
-        server.command("summon worldchunks_test:keeper 328 20 8", "Successfully summoned")
+        server.command("summon worldchunks_test:keeper 328 20 8", "successfully summoned")
         server.wait(lambda: opt("status")["native"]["retained_ticking_mob_regions"] > 0)
         remove_bootstrap("wc_retention_mob_start")
         opt("run")
