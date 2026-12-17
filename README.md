@@ -1,4 +1,4 @@
-# WorldChunks 0.5.1
+# WorldChunks 0.5.2
 
 Chunk control and automatic cleanup for **Endstone 0.11.18**, **BDS 1.26.71.1 /
 runtime 26.71**, protocol **2259**, and **CPython 3.14** on Linux and Windows x86-64.
@@ -10,13 +10,15 @@ independent `retain_ticking_areas` and `retain_ticking_mobs` settings. Pins and
 protection leases remain supported. Travel and generation can temporarily retain
 neighboring chunks.
 
-Download the matching platform assets from [v0.5.1](https://github.com/TheNINJALLO/endstone-worldchunks/releases/tag/v0.5.1).
+Download the matching platform assets from [v0.5.2](https://github.com/TheNINJALLO/endstone-worldchunks/releases/tag/v0.5.2).
 Install either the platform bundle wheel or both native plugins in `plugins/`
 while stopped, preserving configuration/data.
 Use Python 3.14 and `endstone==0.11.18`, then check `/wc status` and `/wco status`.
 Linux binaries require glibc 2.31 or newer. Version 0.5.1 fixes the
 `GLIBC_2.38 not found` failure from 0.5.0 on older hosting containers.
 Aggressive cleanup remains opt-in.
+Version 0.5.2 activates both plugins after world initialization to prevent the
+early `PluginEnableEvent` thread errors; native hooks are still installed during load.
 
 Schema-1 settings migrate once to schema 2, increasing positive radius values by
 one to preserve their previous footprint. Keep a configuration backup for

@@ -1,3 +1,17 @@
+# WorldChunks 0.5.2 / server-thread lifecycle
+
+Qualification now rejects ERROR-level messages across the full startup and
+shutdown log, including the reported `PluginEnableEvent` thread errors. It adds
+explicit raw/bundle startup checks, bringing each runtime to 27 live checks.
+The same artifacts must pass on glibc 2.31, modern Linux and Windows.
+`test_lifecycle_log.py` reproduces the reported log and requires qualification
+to reject it. The earlier tests checked native functionality but missed errors
+logged before their first command.
+
+The native core and bundle activate after world initialization. Native hook
+installation remains in `onLoad`, preserving early view tracking while event
+listeners, policy tasks and plugin-enable events use the server thread.
+
 # WorldChunks 0.5.1 / portable Linux binaries
 
 Linux release qualification additionally runs all 25 raw-plugin, SDK, cleanup

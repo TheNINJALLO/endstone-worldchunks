@@ -8,7 +8,8 @@ from endstone.plugin import Plugin
 
 class WorldChunksBundle(Plugin):
     api_version = "0.11"
-    load = "STARTUP"
+    # on_load registers native libraries early; activation follows world init.
+    load = "POSTWORLD"
     # Let Endstone resolve consumer dependencies before on_load dynamically
     # registers the two native providers. Native names retain their real lookup.
     provides = ["worldchunks", "worldchunks_optimizer"]

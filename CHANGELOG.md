@@ -1,3 +1,10 @@
+## 0.5.2 - Server-thread startup
+
+- Activate the native core and bundle after world initialization, fixing the early `PluginEnableEvent must be triggered synchronously from server thread` errors.
+- Keep native hooks installed during `onLoad` so chunk-view tracking still starts before world construction.
+- Guard native activation against a missing world or incorrect thread; reject startup and later lifecycle errors during qualification.
+- Require 27 live/restart checks per runtime, retaining the glibc 2.31 build and ABI gate.
+
 ## 0.5.1 - Linux container compatibility
 
 - Build Linux binaries and all native dependencies against Endstone's glibc 2.31 / Clang 20 image, fixing `GLIBC_2.38 not found` in older hosting containers.
