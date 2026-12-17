@@ -83,6 +83,13 @@ def verify_worldchunks(proof, files, platform, version):
                      "ticking mobs survive with standalone area retention disabled",
                      "moving ticking mob releases old footprint",
                      "removing ticking ability releases the mob footprint"})
+    require(proof.get("public_api") == 1, "Missing public API qualification")
+    for phase in ("raw", "bundle"):
+        expected.update({phase + " C++ SDK conformance", phase + " Python SDK conformance",
+                         phase + " plugin-disable cleanup preserves manual pin"})
+        for language, minimum in (("C++", 16), ("Python", 26)):
+            report = next((c for c in proof["checks"] if c["test"] == phase + " " + language + " SDK conformance"), {})
+            require(report.get("details", {}).get("passed", 0) >= minimum, "Incomplete SDK conformance")
     require(set(checks) == expected and all(v is True for v in checks.values()), "Incomplete WorldChunks runtime checks")
     require(set(proof.get("artifacts", {})) == {p.name for p in files}, "Wrong WorldChunks artifact set")
     for path in files:
@@ -119,6 +126,10 @@ def prepare(config, incoming, source, stage):
         proof.update(source_commit=source)
         (stage / "QUALIFICATION.json").write_text(json.dumps(proof, indent=2) + "\n", encoding="utf-8")
     elif kind == "worldchunks":
+        sdk_copies = list(incoming.rglob(f"endstone_worldchunks_api-{version}-py3-none-any.whl"))
+        require(len(sdk_copies) == 2 and len({sha(p) for p in sdk_copies}) == 1, "SDK wheels differ between platforms")
+        sdk = sdk_copies[0]
+        copy(sdk, ROOT / "dist" / sdk.name)
         for platform, tag, build, extension in [("linux", "linux_x86_64", "build", ".so"), ("windows", "win_amd64", "build-windows", ".dll")]:
             wheel = one(incoming, f"endstone_worldchunks_bundle-{version}-py3-none-{tag}.whl")
             binaries = [one(incoming, "endstone_" + n + extension) for n in ("worldchunks", "worldchunks_optimizer")]
@@ -126,7 +137,7 @@ def prepare(config, incoming, source, stage):
             reports = [p for p in incoming.rglob("qualification.json") if p.as_posix().endswith(suffix)]
             require(len(reports) == 1, f"Missing current {platform} runtime report")
             proof = read(reports[0])
-            verify_worldchunks(proof, [*binaries, wheel], platform, version)
+            verify_worldchunks(proof, [*binaries, wheel, sdk], platform, version)
             for binary in binaries:
                 copy(binary, ROOT / build / binary.name)
             copy(wheel, ROOT / "dist" / wheel.name)

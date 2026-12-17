@@ -6,10 +6,14 @@ import shutil
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "0.4.0"
+VERSION = "0.5.0"
 DIST = ROOT / "dist"
 DIST.mkdir(exist_ok=True)
 artifacts = []
+sdk = DIST / f"endstone_worldchunks_api-{VERSION}-py3-none-any.whl"
+if not sdk.is_file():
+    raise FileNotFoundError("Build the Python SDK wheel with scripts/build_wheel.py sdk")
+artifacts.append(sdk)
 for platform, build, extension, tag in [
     ("linux-x86_64", "build", ".so", "linux_x86_64"),
     ("windows-x86_64", "build-windows", ".dll", "win_amd64"),
@@ -30,7 +34,7 @@ for platform, build, extension, tag in [
         ROOT / name
         for name in ("README.md", "LICENSE", "THIRD_PARTY_NOTICES.md", "CHANGELOG.md")
     ]
-    for directory in ("docs", "compatibility", "licenses", "evidence"):
+    for directory in ("docs", "compatibility", "licenses", "evidence", "include", "examples"):
         files.extend(
             path
             for path in (ROOT / directory).rglob("*")

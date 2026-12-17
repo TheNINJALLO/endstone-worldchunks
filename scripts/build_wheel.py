@@ -9,7 +9,7 @@ import io
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "0.4.0"
+VERSION = "0.5.0"
 
 
 def build(platform, build_dir=None, output_dir=None):
@@ -44,6 +44,9 @@ def build(platform, build_dir=None, output_dir=None):
     for name in ("worldchunks", "worldchunks_optimizer"):
         binary = f"endstone_{name}{extension}"
         files[f"{package}/native/{binary}"] = (build_dir / binary).read_bytes()
+    for path in (ROOT / "python/endstone_worldchunks").iterdir():
+        if path.suffix == ".py" or path.name == "py.typed":
+            files[f"endstone_worldchunks/{path.name}"] = path.read_bytes()
     for path in [
         ROOT / "LICENSE",
         ROOT / "THIRD_PARTY_NOTICES.md",
@@ -53,6 +56,28 @@ def build(platform, build_dir=None, output_dir=None):
             files[f"{info}/licenses/{path.relative_to(ROOT).as_posix()}"] = (
                 path.read_bytes()
             )
+    destination = (Path(output_dir) if output_dir else ROOT / "dist") / f"{package}-{VERSION}-{tag}.whl"
+    return write_wheel(files, info, destination)
+
+
+def build_sdk(output_dir=None):
+    package = "endstone_worldchunks_api"
+    info = f"{package}-{VERSION}.dist-info"
+    files = {f"endstone_worldchunks/{path.name}": path.read_bytes()
+             for path in (ROOT / "python/endstone_worldchunks").iterdir()
+             if path.suffix == ".py" or path.name == "py.typed"}
+    files[f"{info}/METADATA"] = (
+        "Metadata-Version: 2.1\nName: endstone-worldchunks-api\n"
+        f"Version: {VERSION}\nSummary: Python developer API for native WorldChunks\n"
+        "License: MIT\nRequires-Python: >=3.14,<3.15\nRequires-Dist: endstone==0.11.18\n\n"
+    ).encode()
+    files[f"{info}/WHEEL"] = b"Wheel-Version: 1.0\nRoot-Is-Purelib: true\nTag: py3-none-any\n"
+    files[f"{info}/licenses/LICENSE"] = (ROOT / "LICENSE").read_bytes()
+    destination = (Path(output_dir) if output_dir else ROOT / "dist") / f"{package}-{VERSION}-py3-none-any.whl"
+    return write_wheel(files, info, destination)
+
+
+def write_wheel(files, info, destination):
     records = io.StringIO(newline="")
     writer = csv.writer(records)
     for name, data in sorted(files.items()):
@@ -64,7 +89,6 @@ def build(platform, build_dir=None, output_dir=None):
         writer.writerow([name, f"sha256={digest}", len(data)])
     writer.writerow([f"{info}/RECORD", "", ""])
     files[f"{info}/RECORD"] = records.getvalue().encode()
-    destination = (Path(output_dir) if output_dir else ROOT / "dist") / f"{package}-{VERSION}-{tag}.whl"
     destination.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(destination, "w", zipfile.ZIP_DEFLATED) as archive:
         for name, data in sorted(files.items()):
@@ -78,8 +102,11 @@ def build(platform, build_dir=None, output_dir=None):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("platform", choices=["linux_x86_64", "win_amd64"])
+    parser.add_argument("platform", choices=["linux_x86_64", "win_amd64", "sdk"])
     parser.add_argument("--build-dir", type=Path)
     parser.add_argument("--output-dir", type=Path)
     args = parser.parse_args()
-    build(args.platform, args.build_dir, args.output_dir)
+    if args.platform == "sdk":
+        build_sdk(args.output_dir)
+    else:
+        build(args.platform, args.build_dir, args.output_dir)

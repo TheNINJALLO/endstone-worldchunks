@@ -1,3 +1,21 @@
+# WorldChunks 0.5.0 / public API 1
+
+The release gate additionally requires C++ and Python SDK conformance in both
+raw-plugin and bundle deployments on Linux and Windows. Probes run only in a
+new disposable server. They cover independently owned tickets/protections,
+readiness after distant loading, survival through cleanup, eviction after
+release, expiry, worker-thread rejection, persisted retention configuration,
+atomic rejection of invalid settings, and plugin-disable resource cleanup while
+preserving a manual pin. Raw-plugin tests import the standalone SDK wheel;
+bundle tests import the module packaged in the platform wheel.
+
+`public_api.cpp` checks protocol validation, ticket ownership/limits/expiry,
+protection namespaces, atomic retention patches, SDK error handling and RAII.
+`test_public_api.py` checks the Python transport, correlation, command errors,
+context managers, input types and thread handling. Actual runtime results and
+artifact hashes are in the release archives' qualification reports. No connected
+client is used by this workflow.
+
 # WorldChunks 0.4.0 / retention policy 2
 
 This version changes both radius settings to count the center chunk and retains

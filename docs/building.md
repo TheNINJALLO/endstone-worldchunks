@@ -57,6 +57,13 @@ local tooling, and downloaded research repositories are excluded.
 
 ## Tests
 
+Build the Python SDK wheel with `python scripts/build_wheel.py sdk`; the platform
+bundle builders also include that Python module. Build and test all native
+targets with the supplied platform build scripts and `ctest --test-dir build`
+(or `build-windows`). Test-only SDK probe binaries are excluded from releases.
+`tests/qualify_runtime.py` takes `--build-dir`, `--wheel`, `--sdk-wheel`,
+`--server` (a new empty directory) and `--output` for raw/bundle qualification.
+
 See [validation](validation.md) for the live checks and their limits. The pure
 policy test can be compiled with any C++20 compiler:
 

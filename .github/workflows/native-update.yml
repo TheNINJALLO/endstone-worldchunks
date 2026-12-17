@@ -79,16 +79,18 @@ jobs:
         run: |
           python -m unittest discover -s tests -v
           python scripts/build_wheel.py ${{ matrix.platform }}
+          python scripts/build_wheel.py sdk
       - name: Qualify raw plugins, bundle wheel, cleanup and persisted restart
         run: >-
           python tests/qualify_runtime.py --build-dir ${{ matrix.build }}
-          --wheel dist/endstone_worldchunks_bundle-0.4.0-py3-none-${{ matrix.platform }}.whl
+          --wheel dist/endstone_worldchunks_bundle-0.5.0-py3-none-${{ matrix.platform }}.whl
+          --sdk-wheel dist/endstone_worldchunks_api-0.5.0-py3-none-any.whl
           --server "${{ runner.temp }}/worldchunks-qualification"
           --output evidence/endstone-0.11.18/${{ matrix.platform }}/qualification.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: worldchunks-0.4.0-${{ matrix.platform }}
+          name: worldchunks-0.5.0-${{ matrix.platform }}
           path: |
             build/endstone_worldchunks*.so
             build-windows/endstone_worldchunks*.dll

@@ -1,4 +1,5 @@
 #pragma once
+#include "worldchunks/api_protocol.h"
 #include <cmath>
 #include <nlohmann/json.hpp>
 #include <stdexcept>
@@ -81,6 +82,28 @@ inline nlohmann::json optimizerSetting(nlohmann::json config, const std::string&
         config["simulation_radius"] = config[key];
     }
     validateOptimizerConfig(config);
+    return config;
+}
+
+inline nlohmann::json optimizerPatch(nlohmann::json config, const nlohmann::json& changes)
+{
+    if (!changes.is_object() || changes.empty()) {
+        throw sdk::Error("invalid_request", "settings must be a non-empty object");
+    }
+    for (const auto& [key, value] : changes.items()) {
+        if (key != "enabled" && key != "compatibility_mode" && key != "keep_radius" &&
+            key != "simulation_radius" && key != "retain_ticking_areas" && key != "retain_ticking_mobs") {
+            throw sdk::Error("invalid_request", "Unsupported retention setting: " + key);
+        }
+        config[key] = value;
+    }
+    if (changes.contains("keep_radius") && !changes.contains("simulation_radius") &&
+        config.at("keep_radius").is_number_integer() && config.at("keep_radius") >= 1 &&
+        config.at("keep_radius") <= 33 && config.at("simulation_radius") > config.at("keep_radius")) {
+        config["simulation_radius"] = config.at("keep_radius");
+    }
+    try { validateOptimizerConfig(config); }
+    catch (const std::exception& error) { throw sdk::Error("invalid_request", error.what()); }
     return config;
 }
 

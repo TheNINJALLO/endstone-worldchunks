@@ -27,6 +27,8 @@ class Native {
     void left(endstone::Player& player);
     void spawnGrace();
     nlohmann::json optimizer(const nlohmann::json& request);
+    nlohmann::json api(const nlohmann::json& request);
+    nlohmann::json releaseOwner(const std::string& owner);
 
   private:
     struct Impl;

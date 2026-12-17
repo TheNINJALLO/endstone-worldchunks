@@ -1,3 +1,12 @@
+## 0.5.0 - Python and C++ developer API
+
+- Add public API 1, typed Python and header-only C++ clients, structured errors and capability discovery.
+- Load chunks with owner-scoped tickets, asynchronous readiness, renewal, TTL and plugin-disable cleanup; preserve independent plugin/manual ownership.
+- Add owner-scoped protection leases and atomic persisted retention patches through the optimizer.
+- Package the Python SDK in bundle wheels and a standalone wheel; include C++ headers and API documentation in platform ZIPs.
+- Require both SDKs to pass native conformance probes in raw-plugin and bundle deployments on Linux and Windows.
+- Audit the supplied Linux archive and pin matching upstream research revisions, including protocol 2259 data.
+
 ## 0.4.0 - editable retention policy 2
 
 - Count the center in retention and simulation sizes: 1 = occupied chunk, 2 = 3×3, 3 = 5×5.
