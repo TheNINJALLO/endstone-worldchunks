@@ -300,7 +300,7 @@ class WorldChunksPlugin : public endstone::Plugin {
         return true;
     }
 };
-ENDSTONE_PLUGIN("worldchunks", "0.5.0", WorldChunksPlugin)
+ENDSTONE_PLUGIN("worldchunks", "0.5.1", WorldChunksPlugin)
 {
     description = "Native chunk residency control for the exact BDS 1.26.71.1 build";
     load = endstone::PluginLoadOrder::Startup;

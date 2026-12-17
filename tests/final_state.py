@@ -33,7 +33,7 @@ hashes = {
     for p in build.glob("endstone_worldchunks*" + extension)
 }
 result = {
-    "version": "0.5.0",
+    "version": "0.5.1",
     "one_player_loaded_chunks": 25,
     "native": status,
     "optimizer": opt("status"),

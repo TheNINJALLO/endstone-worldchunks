@@ -6,6 +6,7 @@ import hashlib
 import importlib.util
 import json
 import os
+import platform as runtime_platform
 from pathlib import Path
 import shutil
 import subprocess
@@ -251,8 +252,10 @@ def main():
                 server.process.kill()
                 server.process.wait(timeout=10)
     result = {"platform": PLATFORM, "endstone": "0.11.18", "bds": "1.26.71.1", "enable_script": True,
-              "version": "0.5.0", "retention_policy": 2, "public_api": 1,
+              "version": "0.5.1", "retention_policy": 2, "public_api": 1,
               "passed": True, "connected_client_tested": False, "checks": checks,
+              "runtime": {"system": runtime_platform.system(),
+                          "libc": dict(zip(("name", "version"), runtime_platform.libc_ver()))},
               "artifacts": {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in [*binaries, args.wheel, args.sdk_wheel]}}
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")

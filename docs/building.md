@@ -6,6 +6,19 @@ does not make another server version compatible.
 
 ## Linux x86-64
 
+Release builds run in the pinned
+`ghcr.io/endstonemc/manylinux_2_31_x86_64_clang20` image recorded in
+`compatibility/linux-build-baseline.json`. This matches Endstone's own glibc
+2.31 baseline. Building on a newer distribution can silently introduce newer
+glibc requirements, including the C23 symbols that prevented 0.5.0 from loading
+in older hosting containers.
+
+`scripts/ci_linux_portable.sh` builds all native dependencies from source,
+audits both ELF libraries and runs native/SDK qualification inside that image.
+CI then tests the same files on Ubuntu 24.04. The publisher requires both
+runtime reports and the SHA-256-bound ABI audit. Never relabel a wheel to lower
+its glibc requirement; rebuild its native libraries on the older baseline.
+
 Install Clang 20 with libc++/libc++abi 20, CMake 3.29 or newer, Ninja, Python 3.14,
 Conan 2, Git, Perl, and the usual C/C++ build tools. Endstone plugins use libc++.
 Then run:
@@ -43,6 +56,7 @@ Build the native binaries first, then run:
 ```sh
 python scripts/build_wheel.py linux_x86_64
 python scripts/build_wheel.py win_amd64
+python scripts/build_wheel.py sdk
 python scripts/package.py
 python scripts/check_release.py
 ```

@@ -1,3 +1,13 @@
+# WorldChunks 0.5.1 / portable Linux binaries
+
+Linux release qualification additionally runs all 25 raw-plugin, SDK, cleanup
+and restart checks inside Endstone's pinned glibc 2.31 / Clang 20 image, then
+repeats them using the same binaries and wheels on Ubuntu 24.04. Windows keeps
+its full qualification. `scripts/check_linux_abi.py` inspects actual ELF version
+requirements and rejects symbols newer than glibc 2.31, private glibc versions,
+and external compiler/crypto libraries. Reports bind the audit and both live
+runs to exact artifact hashes. Publication requires these reports.
+
 # WorldChunks 0.5.0 / public API 1
 
 The release gate additionally requires C++ and Python SDK conformance in both
