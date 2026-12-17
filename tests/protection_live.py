@@ -25,6 +25,7 @@ original_policy = command("wc policy")
 try:
     opt("off")
     opt("set compatibility_mode false")
+    opt("set retain_ticking_areas false")  # Exercise explicit leases independently.
     command("wc reset")
     opt("set cleanup_interval_seconds 0")
     opt("set tps_threshold 0")

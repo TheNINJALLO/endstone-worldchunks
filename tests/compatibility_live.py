@@ -29,6 +29,7 @@ try:
     command("wc reset")
     native_offsets = command("wc status")["effective_tick_offsets"]
     opt("set compatibility_mode false")
+    opt("set retain_ticking_areas false")  # Exercise the legacy eviction opt-out.
     opt("set cleanup_interval_seconds 0")
     opt("set tps_threshold 0")
     opt("set simulation_radius 1")

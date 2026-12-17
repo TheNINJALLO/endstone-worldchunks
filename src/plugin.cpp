@@ -1,5 +1,6 @@
 #include "worldchunks/api.h"
 #include "worldchunks/native.h"
+#include "worldchunks/optimizer_config.h"
 #include "worldchunks/presentation.h"
 #include "worldchunks/storage.h"
 #include <algorithm>
@@ -61,13 +62,7 @@ class WorldChunksPlugin : public endstone::Plugin {
         }
         std::ifstream input(path);
         auto policy = nlohmann::json::parse(input);
-        if (policy.at("schema") != 1) {
-            throw std::runtime_error("Unsupported policy schema");
-        }
-        int radius = policy.at("simulation_radius_cap").get<int>();
-        if (radius < 0 || radius > 32) {
-            throw std::runtime_error("Invalid saved radius");
-        }
+        const int radius = worldchunks::savedSimulationRadius(policy);
         auto dimensions = getServer().getLevel()->getDimensions();
         for (const auto* list : {"denied", "pins"}) {
             if (!policy.at(list).is_array()) {
@@ -90,6 +85,9 @@ class WorldChunksPlugin : public endstone::Plugin {
         }
         for (const auto& entry : policy.at("pins")) {
             native_->pin(entry.at("dimension"), entry.at("x"), entry.at("z"));
+        }
+        if (policy.at("schema") == 1) {
+            savePolicy();
         }
         getLogger().info("Restored saved chunk policy.");
     }
@@ -214,7 +212,7 @@ class WorldChunksPlugin : public endstone::Plugin {
             }
             else if (args.size() == 1 && args[0] == "help") {
                 sender.sendMessage(
-                    "wc status | players | views | policy | reset\nwc radius <0=vanilla|1..32>\nwc "
+                    "wc status | players | views | policy | reset\nwc radius <0=vanilla|1..33> (1=one chunk, 2=3x3)\nwc "
                     "<inspect|unload|allow|load|release> <Overworld|Nether|TheEnd> <chunk-x> <chunk-z>\nCoordinates "
                     "are chunks (floor(block / 16)). Changes persist in policy.json.");
                 return true;
@@ -272,7 +270,7 @@ class WorldChunksPlugin : public endstone::Plugin {
         return true;
     }
 };
-ENDSTONE_PLUGIN("worldchunks", "0.3.7", WorldChunksPlugin)
+ENDSTONE_PLUGIN("worldchunks", "0.4.0", WorldChunksPlugin)
 {
     description = "Native chunk residency control for the exact BDS 1.26.71.1 build";
     load = endstone::PluginLoadOrder::Startup;

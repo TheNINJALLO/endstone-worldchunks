@@ -2,6 +2,7 @@
 #include "worldchunks/abi.h"
 #include "worldchunks/optimizer_policy.h"
 #include "worldchunks/protection.h"
+#include "worldchunks/ticking_retention.h"
 #include <endstone/level/chunk.h>
 #include <endstone/level/dimension.h>
 #include <endstone/level/level.h>
@@ -14,6 +15,7 @@
 #include <link.h>
 #include <openssl/evp.h>
 #endif
+#include <algorithm>
 #include <array>
 #include <atomic>
 #include <cmath>
@@ -192,6 +194,8 @@ struct State {
     uint64_t ticks{};
     bool optimizer_enabled{}, optimizer_suspended{}, optimizer_loading{};
     bool compatibility_mode{true};
+    bool retain_ticking_areas{true}, retain_ticking_mobs{true};
+    std::vector<TickingRegion> ticking_regions;
     int keep_radius{2}, optimizer_radius{2}, batch_size{32};
     std::set<Key> player_centers;
     std::deque<Key> cleanup_queue, restore_queue;
@@ -218,13 +222,20 @@ struct State {
     std::vector<Pos> vanilla_offsets;
     Lock lock{}, unlock{};
     bool installed{};
+    bool tickingRetained(const Key& key) const
+    {
+        const auto& [dim, x, z] = key;
+        return retainedByTicking(ticking_regions, reinterpret_cast<uintptr_t>(dim), x, z,
+                                retain_ticking_areas, retain_ticking_mobs);
+    }
     bool blockedAt(void* source, const Pos& pos)
     {
         auto dim = field<void*>(source, 0x28);
         std::lock_guard guard(policy_mutex);
         const Key key{dim, pos.x, pos.z};
         return denied.contains(key) ||
-               (optimizer_enabled && !compatibility_mode && !optimizer_suspended && optimizer_denied.contains(key));
+               (optimizer_enabled && !compatibility_mode && !optimizer_suspended && optimizer_denied.contains(key) &&
+                !tickingRetained(key));
     }
 };
 State* active{};
@@ -313,7 +324,7 @@ void viewUpdateHook(void* self, const void* bounds)
     uintptr_t vtable{};
     SIZE_T count{};
     if (ReadProcessMemory(GetCurrentProcess(), view, &vtable, sizeof(vtable), &count) && count == sizeof(vtable) &&
-        vtable == active->bds + 0x0b90e830) {
+        vtable == active->bds + abi::view_vtable) {
         std::lock_guard guard(active->views_mutex);
         if (active->views.insert(view).second) {
             ++active->constructors;
@@ -485,7 +496,7 @@ struct Native::Impl {
         }
         std::vector<Pos> filtered;
         for (auto pos : state.vanilla_offsets) {
-            if (effective == 0 || (std::abs(pos.x) <= effective && std::abs(pos.z) <= effective)) {
+            if (effective == 0 || insideRetention(pos.x, pos.z, 0, 0, effective)) {
                 filtered.push_back(pos);
             }
         }
@@ -516,7 +527,7 @@ struct Native::Impl {
     {
         const auto& [dim, x, z] = key;
         for (const auto& [d, cx, cz] : state.player_centers) {
-            if (dim == d && insideRadius(x, z, cx, cz, state.keep_radius + extra)) {
+            if (dim == d && insideRetention(x, z, cx, cz, state.keep_radius + extra)) {
                 return true;
             }
         }
@@ -540,6 +551,99 @@ struct Native::Impl {
     {
         const auto& [dim, x, z] = key;
         return state.protections.contains(reinterpret_cast<uintptr_t>(dim), x, z);
+    }
+    void refreshTickingRetention()
+    {
+        auto& s = state;
+        std::vector<TickingRegion> regions;
+        if (s.optimizer_enabled && !s.compatibility_mode && (s.retain_ticking_areas || s.retain_ticking_mobs)) {
+            auto* level = reinterpret_cast<void* (*)(const void*)>(s.runtime + abi::level_handle)(server.getLevel());
+            auto* manager = reinterpret_cast<void* (*)(void*)>(s.bds + abi::ticking_manager)(level);
+            if (!manager) {
+                throw std::runtime_error("Native ticking-area manager is unavailable");
+            }
+            // The manager's active map contains command, script, scoped and entity
+            // areas. Pending/removed areas do not keep a retired region alive.
+            const auto& dimensions = field<std::map<int, Shared>>(manager, 0);
+            if (dimensions.size() > 4096) {
+                throw std::runtime_error("Ticking-area dimension layout check failed");
+            }
+            for (const auto& [id, list] : dimensions) {
+                if (!list) {
+                    continue;
+                }
+                const auto& areas = field<std::vector<Shared>>(list.get(), sizeof(void*));
+                if (areas.size() > 65536) {
+                    throw std::runtime_error("Ticking-area list layout check failed");
+                }
+                for (const auto& area : areas) {
+                    if (!area) {
+                        continue;
+                    }
+                    if (field<uintptr_t>(area.get(), 0) != s.bds + abi::ticking_area_vtable) {
+                        throw std::runtime_error("Ticking-area vtable check failed");
+                    }
+                    if (slot<bool (*)(void*)>(area.get(), abi::area_removed)(area.get())) {
+                        continue;
+                    }
+                    const bool entity = slot<bool (*)(void*)>(area.get(), abi::area_entity_owned)(area.get());
+                    if (entity ? !s.retain_ticking_mobs : !s.retain_ticking_areas) {
+                        continue;
+                    }
+                    auto* view = slot<void* (*)(void*)>(area.get(), abi::area_view)(area.get());
+                    if (!view || field<uintptr_t>(view, 0) != s.bds + abi::ticking_view_vtable) {
+                        throw std::runtime_error("Ticking-area view vtable check failed");
+                    }
+                    // TickingAreaView owns its active ChunkViewSource at +8.
+                    // Copy bounds only: plugin ownership must not outlive the area.
+                    // Keep the area's parent source too: its native generation
+                    // neighborhood can be larger while a new area is loading.
+                    const std::array sources{static_cast<char*>(area.get()) + abi::area_source,
+                                             static_cast<char*>(field<void*>(view, sizeof(void*)))};
+                    for (auto* source : sources) {
+                        if (!source) {
+                            continue;
+                        }
+                        if (field<uintptr_t>(source, 0) != s.bds + abi::view_vtable) {
+                            throw std::runtime_error("Ticking-area chunk source vtable check failed");
+                        }
+                        NativeLock lock(source + abi::view_mutex, s.lock, s.unlock);
+                        const int slots = field<int>(source, abi::view_slots);
+                        if (slots == 0) {
+                            continue; // An unused parent source can still have zero-valued bounds.
+                        }
+                        if (slots < 0 || slots > 100000) {
+                            throw std::runtime_error("Ticking-area slot layout check failed");
+                        }
+                        TickingRegion region{reinterpret_cast<uintptr_t>(field<void*>(source, 0x28)),
+                                             field<int>(source, abi::x1), field<int>(source, abi::z1),
+                                             field<int>(source, abi::x2), field<int>(source, abi::z2), entity};
+                        if (region.x1 > region.x2 || region.z1 > region.z2) {
+                            continue; // The native view is empty/inactive.
+                        }
+                        const int64_t width = static_cast<int64_t>(region.x2) - region.x1 + 1;
+                        const int64_t depth = static_cast<int64_t>(region.z2) - region.z1 + 1;
+                        if (width > 100000 || depth > 100000 || width * depth > 100000) {
+                            throw std::runtime_error("Ticking-area bounds layout check failed");
+                        }
+                        regions.push_back(region);
+                    }
+                }
+            }
+        }
+        std::lock_guard guard(s.policy_mutex);
+        s.ticking_regions = std::move(regions);
+        // A newly enabled/moved area may overlap last pass's unload rules.
+        // Release them before processing candidates or detaching any views.
+        for (auto it = s.optimizer_denied.begin(); it != s.optimizer_denied.end();) {
+            if (s.tickingRetained(*it)) {
+                s.restore_queue.push_back(*it);
+                it = s.optimizer_denied.erase(it);
+            }
+            else {
+                ++it;
+            }
+        }
     }
     void clearOptimizerRules()
     {
@@ -663,7 +767,7 @@ struct Native::Impl {
                     auto* dim = dimension(d->getName());
                     for (auto& chunk : d->getLoadedChunks()) {
                         Key key{dim, chunk->getX(), chunk->getZ()};
-                        if (!nearPlayer(key) && !pinned(key) && !protectedChunk(key)) {
+                        if (!nearPlayer(key) && !pinned(key) && !protectedChunk(key) && !s.tickingRetained(key)) {
                             s.cleanup_queue.push_back(key);
                         }
                     }
@@ -673,7 +777,7 @@ struct Native::Impl {
                 for (int n = 0; n < s.batch_size && !s.cleanup_queue.empty(); ++n) {
                     auto key = s.cleanup_queue.front();
                     s.cleanup_queue.pop_front();
-                    if (nearPlayer(key) || pinned(key) || protectedChunk(key)) {
+                    if (nearPlayer(key) || pinned(key) || protectedChunk(key) || s.tickingRetained(key)) {
                         ++s.cleanup_skipped;
                         continue;
                     }
@@ -909,6 +1013,22 @@ void Native::tick()
 {
     impl_->requireMain();
     impl_->state.protections.expire(++impl_->state.ticks);
+    try {
+        impl_->refreshTickingRetention();
+    }
+    catch (...) {
+        // An unreadable native owner list must not leave forced unload rules
+        // active against owners that we could not inspect.
+        {
+            std::lock_guard guard(impl_->state.policy_mutex);
+            impl_->state.optimizer_enabled = false;
+            impl_->state.ticking_regions.clear();
+        }
+        impl_->clearOptimizerRules();
+        impl_->updateOptimizer();
+        impl_->applyRadius();
+        throw;
+    }
     if (impl_->state.grace_ticks > 0) {
         --impl_->state.grace_ticks;
     }
@@ -934,6 +1054,8 @@ Json Native::status()
             {"optimizer_denied", s.optimizer_denied.size()},
             {"optimizer_enabled", s.optimizer_enabled},
             {"compatibility_mode", s.compatibility_mode},
+            {"retention_policy", 2},
+            {"radius_counts_center", true},
             {"pins", s.pins.size()},
             {"pending_generation", s.generation_neighbors.size()},
             {"blocked_requests", s.blocked.load()},
@@ -962,6 +1084,7 @@ Json Native::inspect(const std::string& name, int x, int z)
                    {"denied", denied},
                    {"resident", bool(chunk)},
                    {"optimizer_denied", optimized},
+                   {"retained_by_ticking", impl_->state.tickingRetained({dim, x, z})},
                    {"protected", impl_->protectedChunk({dim, x, z})},
                    {"references", chunk ? chunk.use_count() - 1 : 0}};
     if (chunk) {
@@ -1104,8 +1227,8 @@ Json Native::players()
 Json Native::radius(int value)
 {
     impl_->requireMain();
-    if (value < 0 || value > 32) {
-        throw std::runtime_error("Radius must be 0 (vanilla) or 1..32 chunks");
+    if (value < 0 || value > 33) {
+        throw std::runtime_error("Radius must be 0 (vanilla) or 1..33 (1=one chunk, 2=3x3)");
     }
     impl_->captureOffsets();
     auto& s = impl_->state;
@@ -1118,7 +1241,7 @@ Json Native::policy()
     impl_->requireMain();
     auto& s = impl_->state;
     Json result = {
-        {"schema", 1}, {"simulation_radius_cap", s.radius}, {"denied", Json::array()}, {"pins", Json::array()}};
+        {"schema", 2}, {"simulation_radius_cap", s.radius}, {"denied", Json::array()}, {"pins", Json::array()}};
     std::lock_guard guard(s.policy_mutex);
     for (auto* dim : impl_->server.getLevel()->getDimensions()) {
         auto* handle = impl_->dimension(dim->getName());
@@ -1179,18 +1302,37 @@ Json Native::optimizer(const Json& request)
         const bool enabled = request.at("enabled").get<bool>();
         // Older callers omit the new field; preserve native loading by default.
         const bool compatible = request.value("compatibility_mode", true);
-        const int keep = request.at("keep_radius").get<int>();
-        const int radius = request.at("simulation_radius").get<int>();
-        const int batch = request.at("batch_size").get<int>();
-        if (keep < 1 || keep > 32 || radius < 1 || radius > keep || batch < 1 || batch > 512) {
-            throw std::runtime_error("Optimizer requires radius 1..32, simulation 1..radius, batch 1..512");
+        const auto policy_value = request.value("retention_policy", Json(1));
+        if (!policy_value.is_number_integer() || (policy_value != 1 && policy_value != 2)) {
+            throw std::runtime_error("Unsupported retention policy");
         }
+        const int policy = policy_value.get<int>();
+        const int legacy_offset = policy == 1 ? 1 : 0;
+        const auto& keep_value = request.at("keep_radius");
+        const auto& radius_value = request.at("simulation_radius");
+        const int maximum = policy == 1 ? 32 : 33;
+        if (!keep_value.is_number_integer() || !radius_value.is_number_integer() ||
+            keep_value < 1 || keep_value > maximum || radius_value < 1 || radius_value > keep_value) {
+            throw std::runtime_error("Optimizer requires radius 1..33, simulation 1..radius");
+        }
+        const int keep = keep_value.get<int>() + legacy_offset;
+        const int radius = radius_value.get<int>() + legacy_offset;
+        const auto& batch_value = request.at("batch_size");
+        if (!batch_value.is_number_integer() || batch_value < 1 || batch_value > 512) {
+            throw std::runtime_error("Optimizer requires batch 1..512");
+        }
+        const int batch = batch_value.get<int>();
+        const bool retain_areas = request.value("retain_ticking_areas", true);
+        const bool retain_mobs = request.value("retain_ticking_mobs", true);
         impl_->captureOffsets();
         impl_->clearOptimizerRules();
         {
             std::lock_guard guard(s.policy_mutex);
             s.optimizer_enabled = enabled;
             s.compatibility_mode = compatible;
+            s.retain_ticking_areas = retain_areas;
+            s.retain_ticking_mobs = retain_mobs;
+            s.ticking_regions.clear();
             s.optimizer_suspended = false;
         }
         s.optimizer_loading = false;
@@ -1206,6 +1348,7 @@ Json Native::optimizer(const Json& request)
         {
             std::lock_guard guard(s.policy_mutex);
             s.optimizer_enabled = false;
+            s.ticking_regions.clear();
         }
         impl_->clearOptimizerRules();
         impl_->applyRadius();
@@ -1283,6 +1426,8 @@ Json Native::optimizer(const Json& request)
     }
     std::lock_guard guard(s.policy_mutex);
     return {{"api", 1},
+            {"retention_policy", 2},
+            {"radius_counts_center", true},
             {"protection_api", 1},
             {"protections", protections},
             {"protection_limit", ChunkProtections::limit},
@@ -1291,6 +1436,13 @@ Json Native::optimizer(const Json& request)
             {"automatic_cleanup_active", s.optimizer_enabled && !s.compatibility_mode},
             {"keep_radius", s.keep_radius},
             {"simulation_radius", s.optimizer_radius},
+            {"retain_ticking_areas", s.retain_ticking_areas},
+            {"retain_ticking_mobs", s.retain_ticking_mobs},
+            {"retained_ticking_regions", s.ticking_regions.size()},
+            {"retained_ticking_mob_regions", std::count_if(s.ticking_regions.begin(), s.ticking_regions.end(),
+                                                         [](const auto& region) { return region.entity_owned; })},
+            {"player_keep_width", s.keep_radius * 2 - 1},
+            {"player_keep_chunk_limit", (s.keep_radius * 2 - 1) * (s.keep_radius * 2 - 1)},
             {"batch_size", s.batch_size},
             {"temporary_denies", s.optimizer_denied.size()},
             {"rule_limit", 65536},

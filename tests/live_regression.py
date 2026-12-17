@@ -39,7 +39,7 @@ a = inspect(3, 0)
 time.sleep(1)
 b = inspect(3, 0)
 check("vanilla radius ticks distant chunk", b["last_tick"] > a["last_tick"], [a, b])
-for radius, near, far, count in [(2, 1, 3, 25), (1, 0, 2, 9)]:
+for radius, near, far, count in [(3, 1, 3, 25), (2, 0, 2, 9), (1, 0, 1, 1)]:
     command(f"wc radius {radius}")
     time.sleep(1)
     a = [inspect(near, 0), inspect(far, 0)]

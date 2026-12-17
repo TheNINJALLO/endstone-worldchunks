@@ -1,4 +1,5 @@
 #include "worldchunks/optimizer_policy.h"
+#include "worldchunks/ticking_retention.h"
 #include <iostream>
 #include <limits>
 #include <stdexcept>
@@ -17,6 +18,40 @@ int main()
     check(!insideRadius(-4, -1, -1, 1, 2), "one beyond boundary excluded");
     check(insideRadius(2, 2, 0, 0, 2), "square includes corners");
     check(!insideRadius(0, 0, 10, 10, 2), "distant player does not protect");
+    for (int chunks : {1, 2, 3, 33}) {
+        int retained = 0;
+        for (int x = -34; x <= 34; ++x) {
+            for (int z = -34; z <= 34; ++z) {
+                retained += worldchunks::insideRetention(x, z, 0, 0, chunks);
+            }
+        }
+        check(retained == (2 * chunks - 1) * (2 * chunks - 1), "center-inclusive square has the requested size");
+    }
+    check(worldchunks::insideRetention(-1, -1, -1, -1, 1), "occupied negative chunk retained");
+    check(!worldchunks::insideRetention(0, -1, -1, -1, 1), "size one excludes adjacent chunk");
+    check(worldchunks::insideRetention(0, 0, -1, -1, 2), "size two includes diagonal neighbor");
+    check(!worldchunks::insideRetention(1, -1, -1, -1, 2), "size two excludes second neighbor");
+    check(!worldchunks::insideRetention(0, 0, 0, 0, 0), "zero does not describe a retention square");
+    check(!worldchunks::insideRetention(std::numeric_limits<int>::min(), 0,
+                                     std::numeric_limits<int>::max(), 0, 33), "coordinate differences do not overflow");
+
+    std::vector<worldchunks::TickingRegion> regions{{1, 100, -2, 102, 0, false}, {2, -5, -5, -3, -3, true}};
+    auto kept = [&](uintptr_t dimension, int x, int z, bool areas = true, bool mobs = true) {
+        return worldchunks::retainedByTicking(regions, dimension, x, z, areas, mobs);
+    };
+    check(kept(1, 102, 0), "remote ticking-area boundary retained without players");
+    check(!kept(2, 102, 0), "ticking-area protection stays in its dimension");
+    check(!kept(1, 103, 0), "ordinary remote chunk remains eligible");
+    check(kept(2, -5, -5, false, true), "ticking mob retained independently of standalone areas");
+    check(!kept(1, 100, -2, false, true), "standalone-area retention can be disabled");
+    check(!kept(2, -5, -5, true, false), "mob retention can be disabled independently");
+    regions[1] = {2, 20, 20, 22, 22, true};
+    check(!kept(2, -5, -5) && kept(2, 20, 20), "moving mob releases its old footprint");
+    regions.push_back({1, 100, -2, 100, -2, true});
+    regions.erase(regions.begin());
+    check(kept(1, 100, -2) && !kept(1, 102, 0), "overlapping owners retain only their remaining footprint");
+    regions.clear();
+    check(!kept(1, 100, -2) && !kept(2, 20, 20), "removed areas and mobs leave no retained footprint");
     worldchunks::CleanupTrigger trigger;
     trigger.reset(0, 30);
     auto poll = [&](double time, double tps, double interval = 30, double threshold = 18) {

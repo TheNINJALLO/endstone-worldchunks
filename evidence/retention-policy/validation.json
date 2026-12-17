@@ -1,0 +1,37 @@
+{
+  "retention_policy": 2,
+  "scope": "Unreleased source changes; no production binaries installed or published",
+  "cpp_checks": {
+    "optimizer_policy": {"passed": 39},
+    "optimizer_config": {"passed": 22},
+    "protection_policy": {"passed": 20},
+    "compiler": "Zig 0.15.2 C++20, Windows GNU target"
+  },
+  "python_unittests": {"passed": 11},
+  "python_compileall": {"passed": true, "paths": ["scripts", "tests"]},
+  "source_object_compilation": {
+    "passed": true,
+    "files": ["src/native.cpp", "src/optimizer.cpp", "src/plugin.cpp"],
+    "toolchain": "Portable Zig C++20 / libc++; compile checks only, not the production MSVC ABI",
+    "sdk": "Pinned Endstone 0.11.18 headers"
+  },
+  "offline_layout_verification": {
+    "passed": true,
+    "platforms": ["windows", "linux"],
+    "bds": "1.26.71.1",
+    "report": "offline-layout.json"
+  },
+  "official_native_build": false,
+  "live_qualified": false,
+  "connected_client_tested": false,
+  "remaining": [
+    "Build with the supported Clang 20 and platform C++ ABI/runtime",
+    "Run updated disposable-server qualification on Windows and Linux with CPython 3.14",
+    "Run the updated occupied-chunk / 3x3 player checks with a connected client"
+  ],
+  "local_limitations": [
+    "Required MSVC/Windows SDK and Python 3.14 toolchain not installed",
+    "Microsoft toolchain manifest download timed out",
+    "WSL/Linux runtime is not installed"
+  ]
+}

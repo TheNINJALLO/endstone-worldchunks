@@ -9,6 +9,13 @@ inline bool insideRadius(int x, int z, int cx, int cz, int radius)
     return std::abs(static_cast<long long>(x) - cx) <= radius && std::abs(static_cast<long long>(z) - cz) <= radius;
 }
 
+// Settings count the center chunk: 1 = one chunk, 2 = 3x3, 3 = 5x5.
+// Keep insideRadius for native generation margins, which count outward from zero.
+inline bool insideRetention(int x, int z, int cx, int cz, int chunks)
+{
+    return chunks > 0 && insideRadius(x, z, cx, cz, chunks - 1);
+}
+
 // Times are monotonic seconds, not server ticks, so lag cannot stretch intervals.
 class CleanupTrigger {
     double next_interval_{}, next_tps_{};

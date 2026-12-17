@@ -1,0 +1,26 @@
+{
+  "format_version": "1.21.0",
+  "minecraft:entity": {
+    "description": {
+      "identifier": "worldchunks_test:keeper",
+      "is_spawnable": false,
+      "is_summonable": true,
+      "is_experimental": false
+    },
+    "component_groups": {
+      "worldchunks_test:active": {
+        "minecraft:tick_world": {"radius": 2, "never_despawn": true}
+      }
+    },
+    "components": {
+      "minecraft:health": {"value": 20, "max": 20},
+      "minecraft:persistent": {},
+      "minecraft:physics": {"has_gravity": false, "has_collision": false},
+      "minecraft:collision_box": {"width": 0.5, "height": 0.5}
+    },
+    "events": {
+      "minecraft:entity_spawned": {"add": {"component_groups": ["worldchunks_test:active"]}},
+      "worldchunks_test:stop": {"remove": {"component_groups": ["worldchunks_test:active"]}}
+    }
+  }
+}

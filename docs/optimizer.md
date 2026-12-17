@@ -34,9 +34,11 @@ example explicitly opts into aggressive cleanup, which can interrupt add-ons:
 /wco reload
 ```
 
-`keep_radius` is a **square of chunk coordinates** around each online player, including the center. Radius 1 protects up to 9 chunks; radius 2 protects up to 25; radius 3 protects up to 49. Overlapping player areas share chunks. Players only protect chunks in their current dimension. Set the simulation radius no larger than the keep radius; lower simulation first when reducing keep radius. There is no per-player override in this version.
+Retention policy 2 counts the **center chunk** in both `keep_radius` and `simulation_radius`: `1` means the occupied chunk, `2` means 3×3 (9 chunks), `3` means 5×5 (25), and `n` means `(2n-1)²`. Overlapping player areas share chunks, within each player's current dimension. Lowering `keep_radius` also clamps simulation to that size. Growing retention preserves a smaller simulation size. There is no per-player override.
 
-With compatibility mode disabled, the keep radius is a retention limit, not a promise to generate that number of chunks. BDS still loads the player's area. The optimizer evicts fully loaded chunks outside the union of player areas, including chunks retained by explicit ticking areas unless their owner acquires a temporary protection. With no players online, unpinned, unprotected loaded chunks are eligible. Manual `/wc load` pins and their generation neighborhoods are protected. Manual `/wc unload` rules still take precedence inside the protected radius. [Integrations](integrations.md) explains temporary protection for schematic and add-on jobs.
+With compatibility mode disabled, the keep size is a retention boundary; BDS still loads the player's area. Cleanup preserves the union of player squares, active native ticking-area views, active entity-owned ticking views, manual pins and explicit protection leases. `retain_ticking_areas` and `retain_ticking_mobs` default to `true` and can be edited independently. The native manager includes command, script/scoped and `minecraft:tick_world` owners, so these owners do not need an integration lease just to survive cleanup. Bedrock decides whether an area is active and how large its native loading footprint is. Ordinary mobs do not get an exemption.
+
+Each server tick refreshes active owner bounds and lifts old automatic unload rules where an area starts or moves. Candidates are checked again immediately before eviction. Removed areas and old mob positions become eligible on the next cleanup trigger; the snapshot owns no chunks and cannot keep a retired area alive. Native loading/generation neighborhoods can exceed the configured player size. With no players online, active ticking owners, pins and leases remain protected; other fully loaded chunks are eligible. Manual `/wc unload` rules remain explicit overrides. [Integrations](integrations.md) covers pre-loading protection and generation jobs.
 
 Cleanup runs on the interval **or** when Endstone's current TPS is at or below the threshold for the sustained duration. TPS is sampled once per second on the server thread. A cooldown bounds repeated TPS cleanup during persistent lag. Both timers use monotonic wall time; execution still requires the server to tick. This can reduce chunk work but cannot guarantee a TPS recovery or recover a completely frozen server.
 
@@ -44,11 +46,13 @@ Default saved configuration at `plugins/worldchunks_optimizer/config.json`:
 
 ```json
 {
-  "schema": 1,
+  "schema": 2,
   "enabled": true,
   "compatibility_mode": true,
   "keep_radius": 2,
   "simulation_radius": 2,
+  "retain_ticking_areas": true,
+  "retain_ticking_mobs": true,
   "cleanup_interval_seconds": 30,
   "tps_threshold": 18.0,
   "low_tps_seconds": 5,
@@ -60,15 +64,17 @@ Default saved configuration at `plugins/worldchunks_optimizer/config.json`:
 | Setting | Allowed values |
 | --- | --- |
 | `compatibility_mode` | `true` leaves retention/simulation to Bedrock; `false` enables forced cleanup and the simulation cap |
-| `keep_radius` | 1â€“32 chunks |
-| `simulation_radius` | 1â€“keep_radius; also capped by the original BDS ticking offsets |
+| `keep_radius` | 1 to 33; counts the center chunk |
+| `simulation_radius` | 1 to keep_radius; counts the center and is capped by the original BDS offsets |
+| `retain_ticking_areas` | `true` preserves active command/script/scoped area views |
+| `retain_ticking_mobs` | `true` preserves active entity-owned ticking views |
 | `cleanup_interval_seconds` | 0 disables the timer; otherwise 1â€“86400 |
 | `tps_threshold` | 0 disables TPS cleanup; otherwise greater than 0 through 20 |
 | `low_tps_seconds` | 1â€“300 |
 | `tps_cooldown_seconds` | 1â€“3600 |
 | `batch_size` | 1â€“512 candidate chunks processed each server tick |
 
-`/wco set` validates and saves changes immediately. `/wco reload` validates the complete file before applying it. Invalid changes leave the active configuration intact. Radius/configuration changes clear the previous temporary rules and restart the scheduling timers. The optimizer is enabled by default; `/wco off` persists the disabled state.
+`/wco set` validates and saves changes immediately. `/wco reload` validates the complete file before applying it. Invalid changes leave the active configuration intact. Schema-1 configuration and manual policy files migrate once to schema 2: positive radii increase by one to preserve the previous footprint (old 1 → new 2). Vanilla `/wc radius 0` and the saved compatibility setting are preserved. Radius/configuration changes clear previous temporary rules and restart scheduling timers. The optimizer is enabled by default; `/wco off` persists the disabled state.
 
 Automatic unload restrictions stay in memory and are separate from `worldchunks/policy.json`. `/wco off` clears them, restores visible chunks in batches, and restores the underlying `/wc radius` setting. It preserves manual pins and denies. `/wc allow` removes a manual deny only; use a manual pin to protect a remote chunk from subsequent automatic cleanup. `/wc status` and `/wc inspect` expose optimizer restrictions separately.
 

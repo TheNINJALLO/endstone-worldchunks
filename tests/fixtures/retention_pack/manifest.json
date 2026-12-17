@@ -1,0 +1,15 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "WorldChunks retention qualification fixture",
+    "description": "Disposable-server tests for native ticking-mob retention.",
+    "uuid": "ef5e0a29-85bf-4828-8c54-41d11b75625c",
+    "version": [1, 0, 0],
+    "min_engine_version": [1, 21, 0]
+  },
+  "modules": [{
+    "type": "data",
+    "uuid": "2d6ca721-c8e8-4d81-a559-e4d2f4f4dc62",
+    "version": [1, 0, 0]
+  }]
+}

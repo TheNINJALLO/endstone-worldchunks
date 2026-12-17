@@ -1,19 +1,46 @@
-# WorldChunks 0.3.7
+# WorldChunks 0.4.0
 
 Chunk control and automatic cleanup for **Endstone 0.11.18**, **BDS 1.26.71.1 /
 runtime 26.71**, protocol **2259**, and **CPython 3.14** on Linux and Windows x86-64.
 
-Both native builds and all 11 headless live/restart checks per platform passed,
-including cleanup, pin protection, saved-block recovery, bundle startup, policy
-persistence and clean shutdown. Qualification used `enable-script=true` and no
-connected players.
+Retention and simulation sizes count the player's occupied chunk: **1 = one
+chunk**, **2 = 3×3**, **3 = 5×5**. Active command/script/scoped ticking areas and
+entity-owned ticking areas (`minecraft:tick_world`) are retained by default, with
+independent `retain_ticking_areas` and `retain_ticking_mobs` settings. Pins and
+protection leases remain supported. Travel and generation can temporarily retain
+neighboring chunks.
 
-Download the matching platform assets from [v0.3.7](https://github.com/TheNINJALLO/endstone-worldchunks/releases/tag/v0.3.7).
+Download the matching platform assets from [v0.4.0](https://github.com/TheNINJALLO/endstone-worldchunks/releases/tag/v0.4.0).
 Install either the platform bundle wheel or both native plugins in `plugins/`
 while stopped, preserving configuration/data.
 Use Python 3.14 and `endstone==0.11.18`, then check `/wc status` and `/wco status`.
 Linux binaries require glibc 2.38 or newer. Aggressive cleanup remains opt-in.
 
-See the [qualification record](compatibility/bds-1.26.71.json),
+Schema-1 settings migrate once to schema 2, increasing positive radius values by
+one to preserve their previous footprint. Keep a configuration backup for
+downgrades. Compatibility mode remains enabled by default and leaves loading and
+simulation to Bedrock. To enable cleanup with occupied-chunk retention:
+
+```text
+/wco set compatibility_mode false
+/wco set keep_radius 1
+/wco on
+/wco run
+```
+
+Lowering retention also lowers simulation when needed. Set `keep_radius` to `2`
+for a 3×3 player area. Manual `/wc unload` rules remain explicit overrides. See
+[commands](docs/commands.md), [optimizer behavior](docs/optimizer.md), and
+[integrations](docs/integrations.md).
+
+The release workflow builds both native platforms, runs deterministic policy and
+configuration tests, and qualifies raw plugins and bundle wheels in disposable
+headless servers before publishing. Release archives contain executed platform
+qualification reports and checksums. Checks cover active areas, ticking mobs,
+movement, removal of ticking abilities, saved data, restart and clean shutdown.
+No connected client is used by that workflow; connected-player checks remain a
+separate test. See [validation scope](docs/validation.md).
+
+See the [binary compatibility record](compatibility/bds-1.26.71.json),
 [build instructions](docs/building.md), and
 [previous release](docs/history/endstone-0.11.17.md).

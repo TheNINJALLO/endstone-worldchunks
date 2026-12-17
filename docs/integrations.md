@@ -1,12 +1,13 @@
 # Schematic and add-on compatibility
 
-WorldChunks 0.3.0 automatic cleanup can evict chunks retained by explicit ticking
-areas. Interval cleanup or a TPS-triggered pass during a save/paste can therefore
-remove the very chunk the job is waiting for or editing. The locally reviewed
+Retention policy 2 preserves active native ticking-area views by default, including
+command, script/scoped and entity-owned (`minecraft:tick_world`) areas. It reads
+Bedrock's active owner list each tick, removes automatic restrictions where a new
+area starts, and checks queued candidates again before eviction. Removing an area
+or moving its mob releases the old footprint for subsequent cleanup. The locally reviewed
 NinjOS Schematic Cloud 1.6.0 source creates one temporary ticking area per active
-chunk on Endstone 0.11 runtimes without direct chunk tickets. Its retry and
-readback checks detect some interruptions, but do not prevent the optimizer from
-evicting those chunks again.
+chunk on Endstone 0.11 runtimes without direct chunk tickets. Its active ticking
+areas are retained when `retain_ticking_areas` is enabled.
 
 Version 0.3.2 builds now default to **compatibility mode**: Bedrock controls retention
 and simulation, and WorldChunks does not force automatic chunk evictions. This
@@ -15,10 +16,12 @@ ticking areas and generation work. It gives up automatic chunk reduction; it is
 not automatic identification of each add-on's work. Existing configs missing
 `compatibility_mode` migrate to `true`.
 
-If aggressive cleanup is explicitly enabled, the protection API lets an integration exempt its current work region and
-six surrounding chunks on every side. Other regions remain eligible for cleanup.
-Region protection is **opt-in**: installing the updated WorldChunks alone does not detect all
-existing ticking areas or identify which add-on owns them.
+With aggressive cleanup enabled, `retain_ticking_areas` and `retain_ticking_mobs`
+are independent editable exemptions, both enabled by default. The protection API
+also lets an integration reserve its work region and six surrounding chunks before
+requesting a native loading ticket. It remains useful for generation work, gaps
+between tickets, and installations that explicitly disable automatic area retention.
+Protection leases are opt-in; native ticking-owner detection does not require them.
 
 ## Immediate workaround for an existing installation
 

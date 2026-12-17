@@ -1,11 +1,12 @@
 {
   "kind": "worldchunks",
-  "version": "0.3.7",
-  "tag": "v0.3.7",
-  "title": "WorldChunks v0.3.7",
+  "version": "0.4.0",
+  "tag": "v0.4.0",
+  "title": "WorldChunks v0.4.0 - editable retention and ticking owners",
+  "notes": "RELEASE_NOTES_0.4.0.md",
   "workflow": "native-update.yml",
   "artifacts": [
-    "worldchunks-0.3.7-linux_x86_64",
-    "worldchunks-0.3.7-win_amd64"
+    "worldchunks-0.4.0-linux_x86_64",
+    "worldchunks-0.4.0-win_amd64"
   ]
 }

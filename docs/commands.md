@@ -15,7 +15,7 @@ Permission: `worldchunks.admin`.
 | `/wc allow <dimension> <x> <z>` | Remove a manual unload rule and restore the chunk to matching views. |
 | `/wc load <dimension> <x> <z>` | Load and pin a chunk, generating it if needed. |
 | `/wc release <dimension> <x> <z>` | Remove the plugin's pin. Other owners may keep it loaded. |
-| `/wc radius <0..32>` | Set the player simulation cap. `0` restores the server's original offsets. |
+| `/wc radius <0..33>` | Set the player simulation size: `1` = occupied chunk, `2` = 3×3, `3` = 5×5. `0` restores vanilla offsets. |
 | `/wc policy` | Show saved unload rules, pins and the manual radius setting. |
 | `/wc reset` | Clear manual rules and pins, and reset the manual simulation cap. |
 | `/wc views` | Show native chunk-view diagnostics. |
@@ -54,8 +54,10 @@ Permission: `worldchunks.optimizer.admin`.
 | Setting | Range | Default |
 | --- | --- | --- |
 | `compatibility_mode` | `true` uses Bedrock retention/simulation; `false` enables forced cleanup and the simulation cap | `true` |
-| `keep_radius` | 1 to 32 chunks | 2 |
+| `keep_radius` | 1 to 33, counting the center chunk | 2 |
 | `simulation_radius` | 1 to `keep_radius` | 2 |
+| `retain_ticking_areas` | Preserve active command, script and scoped ticking-area views | `true` |
+| `retain_ticking_mobs` | Preserve active entity-owned ticking-area views (`minecraft:tick_world`) | `true` |
 | `cleanup_interval_seconds` | 0 to 86400; 0 disables the timer | 30 |
 | `tps_threshold` | 0 to 20; 0 disables TPS cleanup | 18 |
 | `low_tps_seconds` | 1 to 300 | 5 |
@@ -68,10 +70,9 @@ With the optimizer disabled, `/wc radius 0` also clears the manual simulation ca
 The radius and trigger examples below take effect only after explicitly setting
 `/wco set compatibility_mode false`.
 
-To use a one-chunk radius, lower simulation first:
+To retain only each player's occupied chunk, plus active ticking areas/mobs and pins:
 
 ```text
-/wco set simulation_radius 1
 /wco set keep_radius 1
 ```
 
@@ -90,7 +91,9 @@ For cleanup triggered only by low TPS:
 /wco set low_tps_seconds 5
 ```
 
-The loaded radius is a square around each player: radius 1 covers 9 coordinates, radius 2 covers 25, and radius 3 covers 49. It is a retention boundary; it does not force Bedrock to generate every coordinate in the square.
+Both radii count the center: `1` covers one chunk, `2` covers 3×3 (9), `3` covers 5×5 (25), and `n` covers `(2n-1)²`. Lowering `keep_radius` also lowers `simulation_radius` if needed. Increasing retention preserves a smaller simulation setting. These settings are retention/cap boundaries; they do not force generation of every coordinate.
+
+Schema-1 configuration and manual policy files migrate once to schema 2 by adding one to old positive radius settings, preserving their previous footprint. `0` still means vanilla for `/wc radius`. Existing compatibility settings are preserved. Ticking-owner retention defaults to enabled; set either flag to `false` to opt that owner type into aggressive cleanup. Explicit manual unload rules still override automatic retention.
 
 Append `--json` to any data command for machine-readable output. For example,
 `wc status --json` and `wco status --json`. JSON replies retain the

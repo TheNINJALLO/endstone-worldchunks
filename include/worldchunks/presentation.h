@@ -53,8 +53,9 @@ inline void sendCoreResult(endstone::CommandSender& sender, const nlohmann::json
         if (result.contains("compatibility_mode")) {
             sender.sendMessage("Optimizer compatibility mode: " + valueText(result.at("compatibility_mode")));
         }
-        sender.sendMessage("Simulation radius: " + valueText(result.at("effective_radius_cap")) +
-                           " (0 = vanilla) | Tick offsets: " + valueText(result.at("effective_tick_offsets")));
+        sender.sendMessage("Simulation size: " + valueText(result.at("effective_radius_cap")) +
+                           " (0=vanilla, 1=one chunk, 2=3x3) | Tick offsets: " +
+                           valueText(result.at("effective_tick_offsets")));
         for (const auto& dimension : result.at("dimensions")) {
             sender.sendMessage(dimension.at("name").get<std::string>() + ": " + valueText(dimension.at("loaded")) +
                                " loaded chunks");
@@ -95,8 +96,14 @@ inline void sendOptimizerResult(endstone::CommandSender& sender, const nlohmann:
         sender.sendMessage("Compatibility mode: off | Forced cleanup and simulation cap are active");
     }
     sender.sendMessage(std::string("Enabled: ") + valueText(config.at("enabled")) +
-                       " | Keep radius: " + valueText(config.at("keep_radius")) +
-                       " | Simulation radius: " + valueText(config.at("simulation_radius")));
+                       " | Keep size: " + valueText(config.at("keep_radius")) +
+                       " | Simulation size: " + valueText(config.at("simulation_radius")) +
+                       " (1=one chunk, 2=3x3, 3=5x5)");
+    if (config.contains("retain_ticking_areas")) {
+        sender.sendMessage("Retain ticking areas: " + valueText(config.at("retain_ticking_areas")) +
+                           " | Retain ticking mobs: " + valueText(config.at("retain_ticking_mobs")) +
+                           " | Active retained regions: " + valueText(native.at("retained_ticking_regions")));
+    }
     sender.sendMessage("Cleanup interval: " + valueText(config.at("cleanup_interval_seconds")) +
                        "s | TPS threshold: " + valueText(config.at("tps_threshold")));
     std::ostringstream tps;

@@ -71,11 +71,18 @@ def verify_blockdata(proof, wheel):
     require(all(p.get("passed") is True and all(p.get("checks", {}).values()) for p in proof["phases"]), "A BlockData phase failed")
 
 
-def verify_worldchunks(proof, files, platform):
+def verify_worldchunks(proof, files, platform, version):
     require(proof.get("passed") is True and proof.get("platform") == platform, "Wrong WorldChunks qualification")
     require(proof.get("endstone") == "0.11.18" and proof.get("bds") == "1.26.71.1" and proof.get("enable_script") is True, "Wrong WorldChunks runtime")
     expected = {"exact native hooks installed", "headless fixture has no players", "cleanup evicts unprotected ticking-area chunk", "cleanup preserves manual pin", "disabling cleanup restores vanilla residency", "saved block survives native eviction and reload", "native plugins shut down cleanly", "matching bundle wheel loads both plugins", "chunk policy survives restart", "saved block survives full server restart", "bundle plugins shut down cleanly"}
     checks = {c["test"]: c["passed"] for c in proof.get("checks", [])}
+    require(proof.get("retention_policy") == 2, "Missing retention-policy-2 native qualification")
+    require(proof.get("version") == version, "Wrong WorldChunks qualified version")
+    expected.update({"active ticking area survives cleanup and keeps ticking",
+                     "ticking mob retained without player pin or lease",
+                     "ticking mobs survive with standalone area retention disabled",
+                     "moving ticking mob releases old footprint",
+                     "removing ticking ability releases the mob footprint"})
     require(set(checks) == expected and all(v is True for v in checks.values()), "Incomplete WorldChunks runtime checks")
     require(set(proof.get("artifacts", {})) == {p.name for p in files}, "Wrong WorldChunks artifact set")
     for path in files:
@@ -119,7 +126,7 @@ def prepare(config, incoming, source, stage):
             reports = [p for p in incoming.rglob("qualification.json") if p.as_posix().endswith(suffix)]
             require(len(reports) == 1, f"Missing current {platform} runtime report")
             proof = read(reports[0])
-            verify_worldchunks(proof, [*binaries, wheel], platform)
+            verify_worldchunks(proof, [*binaries, wheel], platform, version)
             for binary in binaries:
                 copy(binary, ROOT / build / binary.name)
             copy(wheel, ROOT / "dist" / wheel.name)
@@ -221,7 +228,7 @@ def main():
         require(obj["type"] == "commit" and obj["sha"] == source, "Existing tag points elsewhere")
     else:
         api(repo, "git/refs", method="POST", fields={"ref": "refs/tags/" + config["tag"], "sha": source})
-    notes = (ROOT / "RELEASE_NOTES_0.11.18.md").read_text(encoding="utf-8")
+    notes = (ROOT / config.get("notes", "RELEASE_NOTES_0.11.18.md")).read_text(encoding="utf-8")
     notes += f"\nQualified source: `{source}`.\n\n[Successful build and qualification]({qualified['html_url']}).\n"
     note_path = ROOT / "release-notes.txt"
     note_path.write_text(notes, encoding="utf-8")

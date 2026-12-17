@@ -1,4 +1,5 @@
 #include "worldchunks/api.h"
+#include "worldchunks/optimizer_config.h"
 #include "worldchunks/optimizer_policy.h"
 #include "worldchunks/presentation.h"
 #include "worldchunks/storage.h"
@@ -23,40 +24,11 @@ double now()
 }
 Json defaults()
 {
-    return {{"schema", 1},           {"enabled", true},        {"compatibility_mode", true},
-            {"keep_radius", 2},      {"simulation_radius", 2}, {"cleanup_interval_seconds", 30},
-            {"tps_threshold", 18.0}, {"low_tps_seconds", 5},   {"tps_cooldown_seconds", 30},
-            {"batch_size", 32}};
+    return worldchunks::optimizerDefaults();
 }
 void validate(const Json& c)
 {
-    const auto expected = defaults();
-    if (!c.is_object() || c.size() != expected.size()) {
-        throw std::runtime_error("Config must contain exactly the documented settings");
-    }
-    for (const auto& [key, value] : expected.items()) {
-        const auto& v = c.at(key);
-        if (value.is_boolean() ? !v.is_boolean() : !v.is_number()) {
-            throw std::runtime_error("Invalid type for " + key);
-        }
-        if (value.is_number_integer() && !v.is_number_integer()) {
-            throw std::runtime_error(key + " must be an integer");
-        }
-    }
-    auto range = [&](const char* key, double lo, double hi) {
-        const double v = c.at(key).get<double>();
-        if (!std::isfinite(v) || v < lo || v > hi) {
-            throw std::runtime_error(std::string(key) + " must be " + std::to_string(lo) + ".." + std::to_string(hi));
-        }
-    };
-    range("schema", 1, 1);
-    range("keep_radius", 1, 32);
-    range("simulation_radius", 1, c.at("keep_radius").get<int>());
-    range("cleanup_interval_seconds", 0, 86400);
-    range("tps_threshold", 0, 20);
-    range("low_tps_seconds", 1, 300);
-    range("tps_cooldown_seconds", 1, 3600);
-    range("batch_size", 1, 512);
+    worldchunks::validateOptimizerConfig(c);
 }
 } // namespace
 
@@ -84,7 +56,7 @@ class WorldChunksOptimizer : public endstone::Plugin {
     {
         auto* provider = getServer().getPluginManager().getPlugin("worldchunks");
         if (!provider || !provider->isEnabled()) {
-            throw std::runtime_error("Install WorldChunks 0.3.7 alongside the optimizer");
+            throw std::runtime_error("Install WorldChunks 0.4.0 alongside the optimizer");
         }
         // Endstone loads a shadow copy with RTLD_LOCAL. Resolve the API in that
         // already loaded module, without loading a second native adapter.
@@ -108,7 +80,7 @@ class WorldChunksOptimizer : public endstone::Plugin {
         dlclose(module);
 #endif
         if (!request_) {
-            throw std::runtime_error("WorldChunks is too old: install the bundled 0.3.7 native plugin");
+            throw std::runtime_error("WorldChunks is too old: install the bundled 0.4.0 native plugin");
         }
         const auto provider_status = call({{"op", "status"}});
         if (!provider_status.contains("compatibility_mode")) {
@@ -116,6 +88,10 @@ class WorldChunksOptimizer : public endstone::Plugin {
             // automatic rules before refusing a mismatched plugin pair.
             call({{"op", "disable"}});
             throw std::runtime_error("Update both WorldChunks native plugins: the core lacks compatibility mode");
+        }
+        if (provider_status.value("retention_policy", 1) != 2) {
+            call({{"op", "disable"}});
+            throw std::runtime_error("Update both WorldChunks native plugins: the core lacks retention policy 2");
         }
     }
     Json readConfig()
@@ -125,12 +101,7 @@ class WorldChunksOptimizer : public endstone::Plugin {
             return defaults();
         }
         std::ifstream input(path);
-        auto result = Json::parse(input);
-        if (result.is_object() && !result.contains("compatibility_mode")) {
-            result["compatibility_mode"] = true;
-        }
-        validate(result);
-        return result;
+        return worldchunks::migrateOptimizerConfig(Json::parse(input));
     }
     void saveConfig(const Json& config)
     {
@@ -149,17 +120,37 @@ class WorldChunksOptimizer : public endstone::Plugin {
     void apply(const Json& candidate, bool save)
     {
         validate(candidate);
-        // Check provider availability before persisting an operator change.
-        call({{"op", "status"}});
-        if (save) {
-            saveConfig(candidate);
+        auto configure = [&](const Json& config) {
+            call({{"op", "configure"},
+                  {"enabled", config.at("enabled")},
+                  {"compatibility_mode", config.at("compatibility_mode")},
+                  {"retention_policy", 2},
+                  {"keep_radius", config.at("keep_radius")},
+                  {"simulation_radius", config.at("simulation_radius")},
+                  {"retain_ticking_areas", config.at("retain_ticking_areas")},
+                  {"retain_ticking_mobs", config.at("retain_ticking_mobs")},
+                  {"batch_size", config.at("batch_size")}});
+        };
+        // A rejected native layout or failed save must not persist half a change.
+        try {
+            configure(candidate);
+            if (save) {
+                saveConfig(candidate);
+            }
         }
-        call({{"op", "configure"},
-              {"enabled", candidate.at("enabled")},
-              {"compatibility_mode", candidate.at("compatibility_mode")},
-              {"keep_radius", candidate.at("keep_radius")},
-              {"simulation_radius", candidate.at("simulation_radius")},
-              {"batch_size", candidate.at("batch_size")}});
+        catch (...) {
+            try {
+                configure(config_);
+            }
+            catch (...) {
+                try {
+                    call({{"op", "disable"}});
+                }
+                catch (...) {
+                }
+            }
+            throw;
+        }
         config_ = candidate;
         trigger_.reset(now(), config_.at("cleanup_interval_seconds"));
         next_sample_ = now();
@@ -280,9 +271,11 @@ class WorldChunksOptimizer : public endstone::Plugin {
                     "wco status | config | on | off | run | reload\nwco set <setting> <value>\n"
                     "wco protect <id> <dimension> <x1> <z1> <x2> <z2> <ticks>\nwco unprotect <id>\nSettings: "
                     "compatibility_mode (true=Bedrock loading and simulation), keep_radius, "
-                    "simulation_radius, cleanup_interval_seconds (0=off), tps_threshold (0=off), low_tps_seconds, "
-                    "tps_cooldown_seconds, batch_size.\nRadius is a square around every online player. Pins are "
-                    "preserved. Movement/spawn grace is 100 ticks.");
+                    "simulation_radius, retain_ticking_areas, retain_ticking_mobs, "
+                    "cleanup_interval_seconds (0=off), tps_threshold (0=off), low_tps_seconds, "
+                    "tps_cooldown_seconds, batch_size.\nRadii count the center: 1=one chunk, 2=3x3, 3=5x5 (max 33). "
+                    "Lowering keep_radius also lowers simulation when needed. Active ticking areas/mobs and pins "
+                    "are retained by default. Movement/spawn grace is 100 ticks.");
                 return true;
             }
             if (args.size() == 1 && args[0] == "reload") {
@@ -333,12 +326,7 @@ class WorldChunksOptimizer : public endstone::Plugin {
                     call({{"op", "unprotect"}, {"id", args[1]}});
                 }
                 else if (args.size() == 3 && args[0] == "set") {
-                    if (!config_.contains(args[1]) || args[1] == "schema" || args[1] == "enabled") {
-                        throw std::runtime_error("Unknown setting; use wco help");
-                    }
-                    auto candidate = config_;
-                    candidate[args[1]] = Json::parse(args[2]);
-                    apply(candidate, true);
+                    apply(worldchunks::optimizerSetting(config_, args[1], Json::parse(args[2])), true);
                 }
                 else {
                     throw std::runtime_error("Use wco help for syntax");
@@ -352,7 +340,7 @@ class WorldChunksOptimizer : public endstone::Plugin {
         return true;
     }
 };
-ENDSTONE_PLUGIN("worldchunks_optimizer", "0.3.7", WorldChunksOptimizer)
+ENDSTONE_PLUGIN("worldchunks_optimizer", "0.4.0", WorldChunksOptimizer)
 {
     description = "Automatic player chunk radius and TPS-triggered cleanup for WorldChunks";
     depend = {"worldchunks"};

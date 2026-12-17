@@ -1,3 +1,27 @@
+# WorldChunks 0.4.0 / retention policy 2
+
+This version changes both radius settings to count the center chunk and retains
+active native ticking owners by default. Earlier binary qualification below
+predates these changes. Local offline checks are recorded in
+`evidence/retention-policy/`. The release workflow requires supported native
+builds, policy/configuration tests and live qualification on both platforms;
+release archives contain the executed reports. Those reports identify their
+tested plugin version and source commit.
+
+`optimizer_policy.cpp` checks occupied-chunk/3×3/5×5 boundaries, negative
+coordinates, dimension isolation, independent ticking-owner flags, moving and
+removed owners, and cleanup scheduling. `optimizer_config.cpp` checks clamping,
+validation and idempotent config/manual-policy migration. `verify_retention_layout.py`
+checks the new accessors against both exact BDS executables without executing them.
+
+The updated `qualify_runtime.py` installs `tests/fixtures/retention_pack` only in
+its newly created disposable world. In addition to the existing native/restart
+checks it verifies a live area continuing to tick through cleanup, a remote
+`minecraft:tick_world` mob without player/pin/lease protection, independent area
+retention, mob movement and removal of the mob's ticking component. The release
+gate requires those checks. `optimizer_live.py` and `live_regression.py` now also
+check one occupied chunk and the 3×3/5×5 settings with a connected player.
+
 # WorldChunks 0.3.7 qualification
 
 Linux and Windows passed native builds, policy tests, Python compatibility tests, and all 11 headless live/restart checks on Endstone 0.11.18 / BDS 1.26.71.1. No connected client was used.

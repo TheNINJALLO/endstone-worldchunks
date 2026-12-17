@@ -29,9 +29,29 @@ operator overrides. Disabling the companion restores the underlying manual cap.
 The reduced-radius behavior below applies when compatibility mode is disabled
 or a manual cap is used without the companion.
 
-The native Level owns the ticking-offset vector used by player simulation. Some BDS callers inline the Player getter, so intercepting that getter does not reliably change simulation. The adapter captures the original vector and filters its actual contents to offsets with both absolute coordinates at most the requested radius. It preserves the native allocation and never grows the vector beyond its original size. A radius of zero restores the original contents; it does not mean zero ticking chunks.
+The native Level owns the ticking-offset vector used by player simulation. Some BDS callers inline the Player getter, so intercepting that getter does not reliably change simulation. Retention policy 2 counts the center chunk: positive setting `n` keeps offsets with both absolute coordinates less than `n`. It preserves the native allocation and never grows the vector beyond its original size. A setting of zero restores the original contents; it does not mean zero ticking chunks. Schema-1 positive settings migrate by adding one.
 
-The cap is global to player simulation. With the tested vanilla tick-distance of four, radius two leaves 25 offsets and radius one leaves nine. Client view bounds remain unchanged. Login, teleport and respawn temporarily restore the original offsets so the native spawn pipeline can complete. All vector changes occur on the server thread; plugin shutdown restores the original contents.
+The cap is global to player simulation. Setting one leaves only the occupied chunk, two leaves nine offsets, and three leaves 25, subject to the captured vanilla offsets. Client view bounds remain unchanged. Login, teleport and respawn temporarily restore original offsets so spawning and generation can complete. All vector changes occur on the server thread; shutdown restores original contents.
+
+## Active ticking owners
+
+Retention policy 2 reads `Level::getTickingAreasMgr` (Windows `0xddcc50`, Linux
+`0xcb98160`) on the main thread. The manager's active dimension map owns each
+`TickingAreaList`; the list's vector of shared `ITickingArea` owners begins at +8.
+The exact area vtables, entity-owner getter, removal getter and `getView` slots are
+kept in `abi.h`. `TickingAreaView` owns its active `ChunkViewSource` at +8. The
+adapter copies that source's dimension and bounds under its native lock, together
+with the area's embedded parent source (Windows +0x78, Linux +0x70) so loading
+neighbors remain protected while a new area is generated. It does
+not retain area/chunk pointers between ticks. This preserves Bedrock's native
+loading footprint, including any native generation neighborhood.
+
+Command/script/scoped areas and entity-owned areas have independently configurable
+retention. Disabled/empty/removed owners do not contribute bounds. Snapshots revoke
+old automatic denies before eviction; manual denies remain explicit overrides.
+An unexpected native owner layout disables automatic cleanup and releases its
+restrictions. `scripts/verify_retention_layout.py` checks the new accessors against
+both exact executables offline; live qualification is still required for a release.
 
 ## Layouts checked against the exact binaries
 

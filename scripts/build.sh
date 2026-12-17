@@ -13,6 +13,7 @@ if [[ -f "$root/research/endstone/CMakeLists.txt" ]]; then
   extra+=("-DFETCHCONTENT_SOURCE_DIR_ENDSTONE=$root/research/endstone")
 fi
 cmake -S "$root" -B "$root/build" -G Ninja -DCMAKE_BUILD_TYPE=Release \
+  -DWORLDCHUNKS_BUILD_POLICY_TESTS=ON \
   -DCMAKE_TOOLCHAIN_FILE="$root/build/conan/conan_toolchain.cmake" \
   "${extra[@]}"
 cmake --build "$root/build" --parallel 4

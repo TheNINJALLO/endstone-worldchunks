@@ -33,13 +33,13 @@ opt("set compatibility_mode false")
 command("wc reset")
 opt("set cleanup_interval_seconds 0")
 opt("set tps_threshold 0")
-opt("set keep_radius 2")
-opt("set simulation_radius 1")
+opt("set keep_radius 3")
+opt("set simulation_radius 2")
 opt("set batch_size 8")
 wait_for(lambda: inspect(3, 0).get("state") == 11)
 command("setblock 56 20 8 gold_block", "Block placed")
 command("setblock 56 20 8 emerald_block", "Block placed")
-command("wc radius 2")
+command("wc radius 3")
 command("wc load Overworld 6 0")
 wait_for(lambda: inspect(6, 0).get("state") == 11)
 command("wc unload Overworld -2 0")
@@ -62,7 +62,7 @@ check(
 time.sleep(2)
 check("evicted chunk stays absent", not inspect(3, 0)["resident"])
 check(
-    "simulation radius one active", command("wc status")["effective_tick_offsets"] == 9
+    "simulation size two ticks 3x3", command("wc status")["effective_tick_offsets"] == 9
 )
 a = inspect(0, 0)
 time.sleep(1)
@@ -73,19 +73,25 @@ check(
 )
 opt("set keep_radius 1")
 opt("run")
-wait_for(lambda: not inspect(2, 0)["resident"])
+wait_for(lambda: not inspect(1, 0)["resident"] and not inspect(2, 0)["resident"])
 check(
-    "keep radius one unloads chunk two",
-    inspect(1, 0)["resident"] and not inspect(2, 0)["resident"],
+    "keep size one retains only the occupied chunk",
+    inspect(0, 0)["resident"] and not inspect(1, 0)["resident"] and not inspect(2, 0)["resident"],
 )
+check("size one ticks only the occupied chunk", command("wc status")["effective_tick_offsets"] == 1)
 opt("set keep_radius 2")
 opt("run")
 wait_for(
     lambda: (
-        inspect(2, 0).get("state") == 11 and not opt()["native"]["paused_for_players"]
+        inspect(1, 1).get("state") == 11 and not inspect(2, 0)["resident"]
+        and not opt()["native"]["paused_for_players"]
     )
 )
-check("increasing radius restores its new boundary", inspect(2, 0)["resident"])
+check("size two restores 3x3 including corners", inspect(1, 1)["resident"] and not inspect(2, 0)["resident"])
+opt("set keep_radius 3")
+opt("run")
+wait_for(lambda: inspect(2, 0).get("state") == 11 and not opt()["native"]["paused_for_players"])
+check("size three restores the 5x5 boundary", inspect(2, 0)["resident"])
 
 # Teleport enters a chunk that the optimizer previously removed. It must recover.
 command("tp @a 72 -60 8", "Teleported")
@@ -134,7 +140,7 @@ check(
     inspect(-2, 0)["denied"] and inspect(6, 0)["resident"],
 )
 check(
-    "disable restores manual radius", command("wc status")["effective_radius_cap"] == 2
+    "disable restores manual radius", command("wc status")["effective_radius_cap"] == 3
 )
 command("wc allow Overworld -2 0")
 command("wc release Overworld 6 0")
@@ -164,7 +170,7 @@ check(
 
 old = opt()["config"]
 command("wco set keep_radius 0", "WorldChunksOptimizer:")
-command("wco set simulation_radius 3", "WorldChunksOptimizer:")
+command("wco set simulation_radius 4", "WorldChunksOptimizer:")
 command("wco set tps_threshold 21", "WorldChunksOptimizer:")
 check("invalid settings rejected without mutation", opt()["config"] == old)
 opt("reload")
@@ -173,6 +179,7 @@ check("config reload retains settings", opt()["config"] == old)
 # Leave the lab at origin, with the documented defaults enabled.
 opt("off")
 command("tp @a 8 -60 8", "Teleported")
+opt("set keep_radius 2")
 opt("set simulation_radius 2")
 opt("set cleanup_interval_seconds 30")
 opt("set tps_threshold 18")

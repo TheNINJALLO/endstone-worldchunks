@@ -66,10 +66,6 @@ jobs:
         shell: bash
         run: |
           bash scripts/build.sh
-          clang++-20 -std=c++20 -Iinclude tests/optimizer_policy.cpp -o build/optimizer_policy_test
-          clang++-20 -std=c++20 -Iinclude tests/protection_policy.cpp -o build/protection_policy_test
-          build/optimizer_policy_test
-          build/protection_policy_test
       - name: Build Windows plugins
         if: runner.os == 'Windows'
         shell: cmd
@@ -77,6 +73,8 @@ jobs:
           call "%VS_ROOT%\Common7\Tools\VsDevCmd.bat" -arch=x64 -host_arch=x64
           set "PATH=%LLVM_BIN%;%PATH%"
           powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build.ps1
+      - name: Run retention, migration and protection policy tests
+        run: ctest --test-dir ${{ matrix.build }} --output-on-failure
       - name: Run Python tests and build the platform wheel
         run: |
           python -m unittest discover -s tests -v
@@ -84,13 +82,13 @@ jobs:
       - name: Qualify raw plugins, bundle wheel, cleanup and persisted restart
         run: >-
           python tests/qualify_runtime.py --build-dir ${{ matrix.build }}
-          --wheel dist/endstone_worldchunks_bundle-0.3.7-py3-none-${{ matrix.platform }}.whl
+          --wheel dist/endstone_worldchunks_bundle-0.4.0-py3-none-${{ matrix.platform }}.whl
           --server "${{ runner.temp }}/worldchunks-qualification"
           --output evidence/endstone-0.11.18/${{ matrix.platform }}/qualification.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: worldchunks-0.3.7-${{ matrix.platform }}
+          name: worldchunks-0.4.0-${{ matrix.platform }}
           path: |
             build/endstone_worldchunks*.so
             build-windows/endstone_worldchunks*.dll

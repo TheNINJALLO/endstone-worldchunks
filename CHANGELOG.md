@@ -1,3 +1,11 @@
+## 0.4.0 - editable retention policy 2
+
+- Count the center in retention and simulation sizes: 1 = occupied chunk, 2 = 3×3, 3 = 5×5.
+- Automatically retain active command/script/scoped ticking areas and entity-owned ticking areas, with separate editable flags.
+- Refresh native owner footprints each tick, revoke stale automatic denies, and release retired/moved footprints for subsequent cleanup.
+- Migrate schema-1 settings once while preserving existing footprints and vanilla/compatibility choices.
+- Add policy/configuration checks, exact Windows/Linux accessor verification, and native qualification for area retention, ticking mobs, movement and removal of ticking abilities. Publication requires both platform runs to pass.
+
 ## 0.3.7 - Endstone 0.11.18 / Bedrock 26.71
 
 - Update exact native addresses, instruction fingerprints and runtime guards for BDS 1.26.71.1.

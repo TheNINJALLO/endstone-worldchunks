@@ -13,6 +13,7 @@ import sys
 import time
 import urllib.request
 import zipfile
+from retention_checks import install_fixture, run_retention_checks
 
 ROOT = Path(__file__).resolve().parents[1]
 WINDOWS = os.name == "nt"
@@ -120,6 +121,7 @@ def main():
                        "transport": "nethernet", "server-port": "19162", "server-portv6": "19163",
                        "server-udp-ports": "127.0.0.1:19164:19164"})
     properties_path.write_text("".join(f"{key}={value}\n" for key, value in properties.items()), encoding="utf-8")
+    install_fixture(server_path, properties["level-name"])
     plugins = server_path / "plugins"
     plugins.mkdir(exist_ok=True)
     extension = ".dll" if WINDOWS else ".so"
@@ -142,12 +144,15 @@ def main():
             return server.command(f"wc inspect Overworld {x} 0 --json")
         opt("off")
         opt("set compatibility_mode false")
+        opt("set cleanup_interval_seconds 0")
+        opt("set tps_threshold 0")
         server.command("wc reset --json")
         server.command("tickingarea add circle 8 0 8 2 api_qualification true", "Added ticking area")
         server.wait(lambda: inspect(0).get("state") == 11 and inspect(2).get("state") == 11)
         server.command("setblock 40 20 8 emerald_block", "Block placed")
         server.command("wc load Overworld 0 0 --json")
         opt("on")
+        run_retention_checks(server, opt, inspect, check)
         opt("run")
         server.wait(lambda: not inspect(2)["resident"])
         check("cleanup evicts unprotected ticking-area chunk", not inspect(2)["resident"])
@@ -160,6 +165,7 @@ def main():
         server.command("wc release Overworld 0 0 --json")
         server.command("tickingarea remove api_qualification", "Removed")
         server.command("wc radius 2 --json")
+        opt("set retain_ticking_areas true")
         opt("set compatibility_mode true")
         server.stop()
         check("native plugins shut down cleanly", True)
@@ -187,6 +193,7 @@ def main():
                 server.process.kill()
                 server.process.wait(timeout=10)
     result = {"platform": PLATFORM, "endstone": "0.11.18", "bds": "1.26.71.1", "enable_script": True,
+              "version": "0.4.0", "retention_policy": 2,
               "passed": True, "connected_client_tested": False, "checks": checks,
               "artifacts": {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in [*binaries, args.wheel]}}
     args.output.parent.mkdir(parents=True, exist_ok=True)

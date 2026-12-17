@@ -28,6 +28,11 @@ From an x64 developer PowerShell with those tools on PATH:
 ./scripts/build.ps1
 ```
 
+Both build scripts also build the deterministic policy/configuration tests. Run
+`ctest --test-dir build-windows --output-on-failure` (Windows) or
+`ctest --test-dir build --output-on-failure` (Linux) after compiling. Direct CMake
+users can enable them with `-DWORLDCHUNKS_BUILD_POLICY_TESTS=ON`.
+
 The DLLs are written to `build-windows/`. Use the release runtime (`/MD`); the
 adapter shares C++ ownership objects with BDS and must match its ABI.
 
