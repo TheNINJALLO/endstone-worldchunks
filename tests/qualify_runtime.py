@@ -104,9 +104,9 @@ def run_sdk_checks(server, check, phase):
     server.command("wc load Overworld 0 0 --json")
     server.wait(lambda: server.command("wc inspect Overworld 0 0 --json")["ready"])
     cpp = server.command("wccppapi", "WC_CPP_API ")
-    check(phase + " C++ SDK conformance", cpp.get("passed", 0) >= 16, cpp)
+    check(phase + " C++ SDK conformance", cpp.get("passed", 0) >= 18, cpp)
     python = server.command("wcpyapi", "WC_PY_API ", timeout=90)
-    check(phase + " Python SDK conformance", python.get("passed", 0) >= 26, python)
+    check(phase + " Python SDK conformance", python.get("passed", 0) >= 30, python)
     if phase == "bundle":
         assert not Path(python["sdk_file"]).resolve().is_relative_to(ROOT / "python"), "Bundle must provide its own SDK"
     server.command("wccppapi disable", "WC_CPP_API ")
@@ -261,9 +261,10 @@ def main():
                 server.process.kill()
                 server.process.wait(timeout=10)
     result = {"platform": PLATFORM, "endstone": "0.11.18", "bds": "1.26.71.1", "enable_script": True,
-              "version": "0.5.2", "retention_policy": 2, "public_api": 1,
+              "version": "0.5.3", "retention_policy": 2, "public_api": 1,
               "passed": True, "connected_client_tested": False, "checks": checks,
               "lifecycle_log_checked": True,
+              "movement_policy": 1,
               "runtime": {"system": runtime_platform.system(),
                           "libc": dict(zip(("name", "version"), runtime_platform.libc_ver()))},
               "artifacts": {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in [*binaries, args.wheel, args.sdk_wheel]}}

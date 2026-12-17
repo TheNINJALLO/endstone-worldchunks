@@ -111,7 +111,7 @@ inline void sendOptimizerResult(endstone::CommandSender& sender, const nlohmann:
     tps.precision(2);
     tps << result.at("sampled_tps").get<double>();
     sender.sendMessage("Current TPS: " + tps.str() +
-                       " | Waiting for players: " + valueText(native.at("paused_for_players")));
+                        " | Player recovery: " + valueText(native.value("recovering_players", native.at("paused_for_players"))));
     sender.sendMessage("Cleanup runs: " + valueText(native.at("cleanup_runs")) +
                        " | Chunks queued: " + valueText(native.at("pending_chunks")) +
                        " | Temporary unload rules: " + valueText(native.at("temporary_denies")));

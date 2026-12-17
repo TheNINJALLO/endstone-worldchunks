@@ -44,7 +44,7 @@ Permission: `worldchunks.optimizer.admin`.
 | `/wco config` | Show the saved configuration. |
 | `/wco on` | Enable automatic management and save the enabled state. |
 | `/wco off` | Disable automatic management, release its restrictions and restore the manual radius. |
-| `/wco run` | Request forced cleanup now; requires compatibility mode off. Loading grace still applies. |
+| `/wco run` | Request forced cleanup now; requires compatibility mode off. Recovering player neighborhoods remain protected. |
 | `/wco protect <id> <dimension> <x1> <z1> <x2> <z2> <ticks>` | Protect a chunk rectangle and its six-chunk generation margin from automatic cleanup. Repeat the ID to renew/update. |
 | `/wco unprotect <id>` | Release this job's protection; overlapping jobs keep theirs. |
 | `/wco set <setting> <value>` | Change and save a setting. |

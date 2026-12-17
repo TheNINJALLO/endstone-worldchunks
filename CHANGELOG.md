@@ -1,3 +1,12 @@
+## 0.5.3 - Bounded player movement recovery
+
+- Keep automatic loading blocks and view-reference eviction active during player recovery, preventing movement from restoring the entire vanilla render area.
+- Stop resetting the 100-tick grace period on every chunk crossing. Ready player chunks retain the configured size; unfinished destinations use a six-chunk generation margin.
+- Preserve existing unload rules across active configuration edits; finish loading the whole retained footprint before ending recovery.
+- Continue bounded cleanup outside recovering player regions, prioritize new occupied chunks, and reject stale queued restores outside current retention/owner regions.
+- Enforce player retention when footprints change and rescan for late chunks every ten server ticks; interval/TPS triggers remain additional maintenance requests.
+- Report `recovering_players` separately from the legacy pause field; require a matching core/optimizer movement policy.
+
 ## 0.5.2 - Server-thread startup
 
 - Activate the native core and bundle after world initialization, fixing the early `PluginEnableEvent must be triggered synchronously from server thread` errors.

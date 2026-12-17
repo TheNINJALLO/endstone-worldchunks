@@ -31,6 +31,8 @@ class Probe:
         from endstone_worldchunks import WorldChunksError, block_to_chunk
         c = self.client
         self.config = c.retention()["config"]
+        self.check(c.retention()["native"]["movement_policy"] == 1, "bounded movement recovery available")
+        self.check(c.retention()["native"]["paused_for_players"] is False, "recovery does not globally suspend cleanup")
         c.release_all()
         self.check(c.capabilities()["network_protocol"] == 2259, "matching API/protocol")
         self.check(block_to_chunk(-0.01) == -1 and block_to_chunk(-16.01) == -2, "negative block coordinates")

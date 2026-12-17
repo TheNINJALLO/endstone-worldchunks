@@ -1,12 +1,12 @@
 # Developer API 1
 
-WorldChunks 0.5.2 provides Python and C++ clients for the same native chunk
+WorldChunks 0.5.3 provides Python and C++ clients for the same native chunk
 loader used by `/wc`. It targets Endstone 0.11.18 / BDS 1.26.71.1 exactly.
 Declare `worldchunks` as a plugin dependency; retention configuration additionally
 requires `worldchunks_optimizer`.
 
 The platform bundle wheel includes `endstone_worldchunks`. For a server using
-the two raw native plugins, install `endstone_worldchunks_api-0.5.2-py3-none-any.whl`
+the two raw native plugins, install `endstone_worldchunks_api-0.5.3-py3-none-any.whl`
 into the server's Python environment with pip. The standalone SDK has no plugin
 entry point. Choose the bundle's Python module or the standalone SDK according
 to your installation. C++ headers are in each platform ZIP under `include/`.

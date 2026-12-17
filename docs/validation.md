@@ -1,3 +1,14 @@
+# WorldChunks 0.5.3 / bounded movement windows
+
+The policy suite replays a 9,025-coordinate view while moving its retained
+center. Ready footprints stay at 1/9/25 chunks; unfinished footprints receive
+only a six-chunk generation margin, with dimension isolation and retirement of old
+positions. Native SDK probes require movement-policy 1 and confirm that recovery
+does not advertise a global cleanup pause. Native startup, ticking-owner,
+loading, cleanup and restart checks remain mandatory on all three runtimes.
+Connected-player movement needs separate execution against a disposable server;
+the headless qualification reports identify their scope explicitly.
+
 # WorldChunks 0.5.2 / server-thread lifecycle
 
 Qualification now rejects ERROR-level messages across the full startup and

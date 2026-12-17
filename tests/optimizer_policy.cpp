@@ -32,6 +32,24 @@ int main()
     check(worldchunks::insideRetention(0, 0, -1, -1, 2), "size two includes diagonal neighbor");
     check(!worldchunks::insideRetention(1, -1, -1, -1, 2), "size two excludes second neighbor");
     check(!worldchunks::insideRetention(0, 0, 0, 0, 0), "zero does not describe a retention square");
+    // Replay a render view of 9,025 coordinates while its retained center moves.
+    // Ready movement retains exactly the configured footprint. Recovery opens
+    // only its destination's generation neighborhood, never the whole view.
+    for (int keep : {1, 2, 3}) {
+        worldchunks::PlayerRetentionWindow window{1, 1, -1, false};
+        int retained = 0;
+        for (int x = -47; x <= 47; ++x) for (int z = -47; z <= 47; ++z) retained += window.contains(1, x, z, keep);
+        check(retained == (2 * keep - 1) * (2 * keep - 1), "movement does not restore the render-distance view");
+        check(!window.contains(2, 1, -1, keep), "movement windows stay in their dimension");
+        window.recovering = true;
+        retained = 0;
+        for (int x = -47; x <= 47; ++x) for (int z = -47; z <= 47; ++z) retained += window.contains(1, x, z, keep);
+        check(retained == (2 * keep + 11) * (2 * keep + 11), "unfinished footprint gets a bounded six-chunk generation margin");
+        check(window.contains(1, 1 + keep + 5, -1, keep), "outer retained chunks have generation neighbors");
+        check(!window.contains(1, 1 + keep + 6, -1, keep), "recovery does not open unrelated distant chunks");
+        window = {1, 30, 30, false};
+        check(!window.contains(1, 1, -1, keep), "old destination loses its movement exemption");
+    }
     check(!worldchunks::insideRetention(std::numeric_limits<int>::min(), 0,
                                      std::numeric_limits<int>::max(), 0, 33), "coordinate differences do not overflow");
 

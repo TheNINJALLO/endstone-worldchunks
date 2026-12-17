@@ -22,6 +22,8 @@ class CppApiProbe : public endstone::Plugin {
                 throw std::runtime_error("Expected " + code);
             };
             check(client.capabilities().at("public_api") == 1);
+            check(client.retention().at("native").at("movement_policy") == 1);
+            check(!client.retention().at("native").at("paused_for_players").get<bool>());
             client.releaseAll();
             auto first = client.acquireTicket("shared", "Overworld", 0, 0, 600);
             check(first.resident && first.ready);
