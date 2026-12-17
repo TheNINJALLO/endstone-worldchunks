@@ -313,7 +313,7 @@ void viewUpdateHook(void* self, const void* bounds)
     uintptr_t vtable{};
     SIZE_T count{};
     if (ReadProcessMemory(GetCurrentProcess(), view, &vtable, sizeof(vtable), &count) && count == sizeof(vtable) &&
-        vtable == active->bds + 0xb8e5830) {
+        vtable == active->bds + 0x0b90e830) {
         std::lock_guard guard(active->views_mutex);
         if (active->views.insert(view).second) {
             ++active->constructors;
@@ -428,10 +428,10 @@ struct Native::Impl {
             throw std::runtime_error("Native player is unavailable");
         }
         alignas(std::max_align_t) std::array<std::byte, 32> storage{};
-        const auto construct = reinterpret_cast<void (*)(void*, const void*)>(state.runtime + 0x29d120);
-        const auto has_value = reinterpret_cast<bool (*)(const void*)>(state.runtime + 0x29d2e0);
-        const auto get_ref = reinterpret_cast<void* (*)(const void*)>(state.runtime + 0x29d2f0);
-        const auto from_entity = reinterpret_cast<void* (*)(void*, bool)>(state.runtime + 0x2b5050);
+        const auto construct = reinterpret_cast<void (*)(void*, const void*)>(state.runtime + 0x002b1580);
+        const auto has_value = reinterpret_cast<bool (*)(const void*)>(state.runtime + 0x002b1740);
+        const auto get_ref = reinterpret_cast<void* (*)(const void*)>(state.runtime + 0x002b1750);
+        const auto from_entity = reinterpret_cast<void* (*)(void*, bool)>(state.runtime + 0x002ca3e0);
         construct(storage.data(), reinterpret_cast<const char*>(p) + 0x18);
         auto* native = has_value(storage.data()) ? from_entity(get_ref(storage.data()), true) : nullptr;
         if (!native) {
@@ -814,11 +814,11 @@ void Native::install()
     if (!GetModuleFileNameA(nullptr, path.data(), static_cast<DWORD>(path.size()))) {
         throw std::runtime_error("Cannot locate BDS");
     }
-    if (sha256(path.data()) != "d3a63550e2a8c414941cfed0db71460ecf02b5abb62ce63d65eb9a44b6f684dd") {
-        throw std::runtime_error("Unsupported BDS binary; expected Windows 1.26.70.3");
+    if (sha256(path.data()) != "b291c6ad67f821e3fedef46a0b6f11a18c9168de7b4f321c7db8d69ad3680cd0") {
+        throw std::runtime_error("Unsupported BDS binary; expected Windows 1.26.71.1");
     }
-    if (sha256(s.runtime_path) != "3485101b514426842ec092ed8938322ad685508875afd8e13d4cbda33bc4991f") {
-        throw std::runtime_error("Unsupported Endstone runtime; expected 0.11.17 CPython 3.14 Windows wheel");
+    if (sha256(s.runtime_path) != "21712564b887a9f52de5c27519a3b2291d286ca76f8fc5a555072b0d7f5d7d1c") {
+        throw std::runtime_error("Unsupported Endstone runtime; expected 0.11.18 CPython 3.14 Windows wheel");
     }
     s.lock = [](void* p) { AcquireSRWLockExclusive(static_cast<PSRWLOCK>(p)); };
     s.unlock = [](void* p) { ReleaseSRWLockExclusive(static_cast<PSRWLOCK>(p)); };
@@ -826,38 +826,38 @@ void Native::install()
     if (!s.hooks) {
         throw std::runtime_error("Cannot allocate native hooks");
     }
-    hook(s, s.view_update, 0x1c38120, viewUpdateHook);
-    hook(s, s.copy, 0x1c397a0, copyHook);
-    hook(s, s.view_dtor, 0x1c7b250, gridDtorHook);
-    hook(s, s.main_get, 0x37ba6a0, getHook);
-    hook(s, s.main_create, 0x37ba9f0, createHook);
-    hook(s, s.get_or_load, 0x1c35410, loadHook);
+    hook(s, s.view_update, 0x01c5d110, viewUpdateHook);
+    hook(s, s.copy, 0x01c5e790, copyHook);
+    hook(s, s.view_dtor, 0x01ca0240, gridDtorHook);
+    hook(s, s.main_get, 0x037df630, getHook);
+    hook(s, s.main_create, 0x037df980, createHook);
+    hook(s, s.get_or_load, 0x01c5a400, loadHook);
 #else
     dl_iterate_phdr(modules, &s);
     if (!s.runtime) {
         throw std::runtime_error("Endstone runtime module is missing");
     }
-    if (sha256("/proc/self/exe") != "99974bcda94f033a3b715e159a2b6b55da684a9fbe2eb9dfec1d4506f5ed46d7") {
-        throw std::runtime_error("Unsupported BDS binary; expected the supplied Linux 1.26.70.3 archive");
+    if (sha256("/proc/self/exe") != "e8acca93e468e523677c2958c9c93c1aab8e26e85c38a7cced9aa1c85514c765") {
+        throw std::runtime_error("Unsupported BDS binary; expected the supplied Linux 1.26.71.1 archive");
     }
-    if (sha256(s.runtime_path) != "d2d05b5f5d4c37cb12f376e3490c8504388d0bc126cfea694f9485f243afb040") {
-        throw std::runtime_error("Unsupported Endstone runtime; expected 0.11.17 CPython 3.14 Linux wheel");
+    if (sha256(s.runtime_path) != "a692f0fd9d605695390842ccfe4c704cebb22783a94b79bfbe3656814edbabf8") {
+        throw std::runtime_error("Unsupported Endstone runtime; expected 0.11.18 CPython 3.14 Linux wheel");
     }
-    s.lock = reinterpret_cast<Lock>(s.bds + 0x3798510);
-    s.unlock = reinterpret_cast<Lock>(s.bds + 0x37985e0);
+    s.lock = reinterpret_cast<Lock>(s.bds + 0x0379e390);
+    s.unlock = reinterpret_cast<Lock>(s.bds + 0x0379e460);
     s.hooks = funchook_create();
     if (!s.hooks) {
         throw std::runtime_error("Cannot allocate native hooks");
     }
-    hook(s, s.ctor, 0xcd11e20, ctorHook);
-    hook(s, s.copy, 0xcd13220, copyHook);
-    hook(s, s.dtor, 0xcd14c10, dtorHook);
-    hook(s, s.deleting_dtor, 0xcd14c40, deletingDtorHook);
-    hook(s, s.view_dtor, 0x428fea0, viewDtorHook);
-    hook(s, s.main_get, 0xcc82380, getHook);
-    hook(s, s.main_create, 0xcc82580, createHook);
-    hook(s, s.get_or_load, 0xcd0f470, loadHook);
-    s.tick_offsets = reinterpret_cast<TickOffsets>(s.bds + 0xc125370);
+    hook(s, s.ctor, 0x0cd3ab60, ctorHook);
+    hook(s, s.copy, 0x0cd3bf60, copyHook);
+    hook(s, s.dtor, 0x0cd3d950, dtorHook);
+    hook(s, s.deleting_dtor, 0x0cd3d980, deletingDtorHook);
+    hook(s, s.view_dtor, 0x042b8080, viewDtorHook);
+    hook(s, s.main_get, 0x0ccab0c0, getHook);
+    hook(s, s.main_create, 0x0ccab2c0, createHook);
+    hook(s, s.get_or_load, 0x0cd381b0, loadHook);
+    s.tick_offsets = reinterpret_cast<TickOffsets>(s.bds + 0x0c14dfa0);
 #endif
     active = &s;
     if (funchook_install(s.hooks, 0) != 0) {

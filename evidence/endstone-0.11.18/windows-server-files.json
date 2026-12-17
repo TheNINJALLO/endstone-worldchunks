@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "game_version": "1.26.71",
+  "bds_package": "1.26.71.1",
+  "bds_runtime": "26.71",
+  "platform": "windows-x64",
+  "endstone_requirement": ">=0.11.11",
+  "selected_endstone_version": "0.11.18",
+  "profile_endstone_version": "0.11.18",
+  "profile_endstone_source_commit": "d90d27a2add4991c5fd24c6440bf80f3bedc92e5",
+  "server_files_verified": true,
+  "native_adapter_qualified": true,
+  "status": "qualified-linux-x64-and-windows-x64",
+  "remaining": [],
+  "server_files": {
+    "archive": {
+      "filename": "bedrock-server-windows-1.26.71.1.zip",
+      "sha256": "eb4e3845b3d4bb31b4bbb520fa0c102e4106e2f94df3dd9b17dc57273d2d29ed",
+      "size_bytes": 92979311
+    },
+    "executable": {
+      "filename": "bedrock_server.exe",
+      "sha256": "b291c6ad67f821e3fedef46a0b6f11a18c9168de7b4f321c7db8d69ad3680cd0",
+      "size_bytes": 244324208,
+      "format": "PE32+"
+    }
+  }
+}

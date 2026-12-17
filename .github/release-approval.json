@@ -1,11 +1,11 @@
 {
   "kind": "worldchunks",
-  "version": "0.3.6",
-  "tag": "v0.3.6",
-  "title": "WorldChunks v0.3.6",
+  "version": "0.3.7",
+  "tag": "v0.3.7",
+  "title": "WorldChunks v0.3.7",
   "workflow": "native-update.yml",
   "artifacts": [
-    "worldchunks-0.3.6-linux_x86_64",
-    "worldchunks-0.3.6-win_amd64"
+    "worldchunks-0.3.7-linux_x86_64",
+    "worldchunks-0.3.7-win_amd64"
   ]
 }

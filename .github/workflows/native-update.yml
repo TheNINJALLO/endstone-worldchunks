@@ -31,7 +31,7 @@ jobs:
         with:
           python-version: "3.14"
       - name: Install build and runtime dependencies
-        run: python -m pip install conan==2.31.1 cmake ninja endstone==0.11.17
+        run: python -m pip install conan==2.31.1 cmake ninja endstone==0.11.18
       - name: Configure Conan remotes
         run: |
           conan remote add endstone https://conan.cloudsmith.io/endstone/conan/ --force
@@ -84,17 +84,17 @@ jobs:
       - name: Qualify raw plugins, bundle wheel, cleanup and persisted restart
         run: >-
           python tests/qualify_runtime.py --build-dir ${{ matrix.build }}
-          --wheel dist/endstone_worldchunks_bundle-0.3.6-py3-none-${{ matrix.platform }}.whl
+          --wheel dist/endstone_worldchunks_bundle-0.3.7-py3-none-${{ matrix.platform }}.whl
           --server "${{ runner.temp }}/worldchunks-qualification"
-          --output evidence/endstone-0.11.17/${{ matrix.platform }}/qualification.json
+          --output evidence/endstone-0.11.18/${{ matrix.platform }}/qualification.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: worldchunks-0.3.6-${{ matrix.platform }}
+          name: worldchunks-0.3.7-${{ matrix.platform }}
           path: |
             build/endstone_worldchunks*.so
             build-windows/endstone_worldchunks*.dll
             dist/*.whl
-            evidence/endstone-0.11.17/**/*.json
+            evidence/endstone-0.11.18/**/*.json
             ${{ runner.temp }}/worldchunks-qualification/*server.log
           if-no-files-found: warn

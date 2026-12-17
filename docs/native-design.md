@@ -1,6 +1,6 @@
 # Native adapter
 
-This adapter is specific to the verified BDS 1.26.70.3 executables and Endstone 0.11.17 CPython 3.14 runtimes on Linux and Windows. Both complete files must match the SHA256 values in `compatibility/linux-1.26.70.3.json` or `compatibility/windows-1.26.70.3.json` before any hook is prepared. ASLR is handled by resolving module load addresses. Another Python wheel can have different private function addresses even with the same Endstone version.
+This adapter is specific to the verified BDS 1.26.71.1 executables and Endstone 0.11.18 CPython 3.14 runtimes on Linux and Windows. Both complete files must match the SHA256 values in `compatibility/linux-1.26.71.1.json` or `compatibility/windows-1.26.71.1.json` before any hook is prepared. ASLR is handled by resolving module load addresses. Another Python wheel can have different private function addresses even with the same Endstone version.
 
 ## Ownership and unload
 
@@ -56,9 +56,9 @@ Clang 20 and libc++ are essential: shared pointers and vectors cross the ABI. Th
 
 ## Repository research
 
-- [endstone](https://github.com/EndstoneMC/endstone/tree/v0.11.17): plugin API, startup lifecycle, scheduler, public loaded-chunk enumeration, native chunk-source declarations, and wrapper implementations.
+- [endstone](https://github.com/EndstoneMC/endstone/tree/v0.11.18): plugin API, startup lifecycle, scheduler, public loaded-chunk enumeration, native chunk-source declarations, and wrapper implementations.
 - [bedrock-protocol](https://github.com/EndstoneMC/bedrock-protocol): versioned codecs and chunk packet schemas. Protocol 2193 matches this server generation.
-- [protocol-docs](https://github.com/EndstoneMC/protocol-docs): documents the native protocols; the verified 1.26.70.3 target uses protocol 2225. RequestChunkRadius (69), ChunkRadiusUpdated (70), and NetworkChunkPublisherUpdate (121) concern network visibility and publication; they do not release native chunk owners.
+- [protocol-docs](https://github.com/EndstoneMC/protocol-docs): documents the native protocols; the verified 1.26.71.1 target uses protocol 2225. RequestChunkRadius (69), ChunkRadiusUpdated (70), and NetworkChunkPublisherUpdate (121) concern network visibility and publication; they do not release native chunk owners.
 - [protocol-dumper](https://github.com/EndstoneMC/protocol-dumper): explains the cereal/EnTT reflection pipeline behind generated packet schemas. It is a schema discovery tool, not an ownership controller; it is not preloaded into the test server.
 - [dwarf2cpp](https://github.com/EndstoneMC/dwarf2cpp): requires DWARF debug information. The supplied retail Linux ELF has no DWARF sections, so full automatic header recovery is unavailable. RTTI, vtables, unwind function boundaries, Endstone runtime symbols, disassembly, and live tests were used instead.
 - [bedrock-server-data](https://github.com/EndstoneMC/bedrock-server-data): release metadata and platform archive hashes. Both supplied ZIP files were identified and hashed, and each platform has its own verified ABI adapter.
@@ -69,7 +69,7 @@ Exact repository revisions are recorded in the compatibility manifest. The resea
 ## Windows adapter
 
 The Windows build checks its own complete executable and runtime hashes in
-`compatibility/windows-1.26.70.3.json`. It uses the MSVC C++ ABI, including the
+`compatibility/windows-1.26.71.1.json`. It uses the MSVC C++ ABI, including the
 hidden return buffer for shared pointers and the callee-owned value argument
 passed to `setLevelChunk`.
 

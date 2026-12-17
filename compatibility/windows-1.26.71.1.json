@@ -1,0 +1,35 @@
+{
+  "platform": "windows-x86_64",
+  "endstone": "0.11.18",
+  "python_abi": "cp314",
+  "bds": "1.26.71.1",
+  "network_protocol": 2259,
+  "bds_exe_sha256": "b291c6ad67f821e3fedef46a0b6f11a18c9168de7b4f321c7db8d69ad3680cd0",
+  "endstone_runtime_sha256": "21712564b887a9f52de5c27519a3b2291d286ca76f8fc5a555072b0d7f5d7d1c",
+  "bds_rva": {
+    "chunk_view_update": "0x1c5d110",
+    "chunk_view_source_copy": "0x1c5e790",
+    "chunk_grid_destructor": "0x1ca0240",
+    "main_get_existing": "0x37df630",
+    "main_create_new": "0x37df980",
+    "get_or_load": "0x1c5a400",
+    "dispatch_pending_chunk_tasks": "0x1c54660",
+    "level_get_ticking_offsets": "0xde2d10",
+    "main_chunk_source_vtable": "0xb9a2770",
+    "chunk_view_source_vtable": "0xb90e830"
+  },
+  "runtime_rva": {
+    "dimension_get_handle": "0x1198e0",
+    "level_get_handle": "0x8f6c0"
+  },
+  "sources": {
+    "endstone": "d90d27a2add4991c5fd24c6440bf80f3bedc92e5"
+  },
+  "qualification_status": "qualified-headless",
+  "runtime_configuration": {
+    "enable-script": true
+  },
+  "qualification_evidence": "evidence/endstone-0.11.18/windows-x64/qualification.json",
+  "qualification_workflow": "https://github.com/TheNINJALLO/endstone-worldchunks/actions/runs/49943407417",
+  "qualified_source_commit": "bdc2ea27f536a43e63b99c2eb41e5babb7844b8f"
+}
