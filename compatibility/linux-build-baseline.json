@@ -7,5 +7,5 @@
   "image_created": "2026-11-19T11:09:07.327830473Z",
   "upstream_build_reference": "https://github.com/EndstoneMC/endstone/blob/d90d27a2add4991c5fd24c6440bf80f3bedc92e5/Dockerfile",
   "native_dependencies": "Rebuild from locked recipes on the baseline; do not reuse binaries built on a newer distribution.",
-  "qualification": ["ELF glibc/runtime-library audit", "25 live checks on glibc 2.31", "25 live checks on Ubuntu 24.04"]
+  "qualification": ["ELF glibc/runtime-library audit", "27 live checks on glibc 2.31", "27 live checks on Ubuntu 24.04", "Startup/shutdown ERROR log rejection"]
 }

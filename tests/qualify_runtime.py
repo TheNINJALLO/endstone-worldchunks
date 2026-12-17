@@ -37,6 +37,11 @@ class Server:
     def text(self):
         return self.log.read_text(encoding="utf-8", errors="replace") if self.log.exists() else ""
 
+    def assert_no_errors(self):
+        errors = [line for line in self.text().splitlines() if " ERROR]" in line]
+        if errors:
+            raise AssertionError("Server lifecycle logged errors:\n" + "\n".join(errors))
+
     def start(self):
         self.output = self.log.open("w", encoding="utf-8")
         options = {"creationflags": subprocess.CREATE_NO_WINDOW} if WINDOWS else {}
@@ -50,6 +55,7 @@ class Server:
         )
         self.wait(lambda: "Server started." in self.text(), timeout=180)
         assert "chunk hooks installed" in self.text(), self.text()[-5000:]
+        self.assert_no_errors()
         self.command("wc status --json")
 
     def wait(self, predicate, timeout=40):
@@ -90,6 +96,7 @@ class Server:
             self.output.close()
         assert self.process.returncode == 0, self.text()[-5000:]
         assert "Native adapter unavailable" not in self.text()
+        self.assert_no_errors()
 
 
 def run_sdk_checks(server, check, phase):
@@ -189,6 +196,7 @@ def main():
     try:
         server.start()
         check("exact native hooks installed", True)
+        check("raw startup has no lifecycle errors", True)
         check("headless fixture has no players", server.command("wc players --json") == [])
         def opt(arguments):
             return server.command("wco " + arguments + " --json", "WORLDCHUNKS_OPTIMIZER ")
@@ -231,6 +239,7 @@ def main():
         server.sdk_path = None
         server.start()
         check("matching bundle wheel loads both plugins", True)
+        check("bundle startup has no lifecycle errors", True)
         check("chunk policy survives restart", server.command("wc status --json")["simulation_radius_cap"] == 2)
         config = opt("status")["config"]
         check("public API retention configuration survives restart", config["keep_radius"] == 3 and config["simulation_radius"] == 1)
@@ -252,8 +261,9 @@ def main():
                 server.process.kill()
                 server.process.wait(timeout=10)
     result = {"platform": PLATFORM, "endstone": "0.11.18", "bds": "1.26.71.1", "enable_script": True,
-              "version": "0.5.1", "retention_policy": 2, "public_api": 1,
+              "version": "0.5.2", "retention_policy": 2, "public_api": 1,
               "passed": True, "connected_client_tested": False, "checks": checks,
+              "lifecycle_log_checked": True,
               "runtime": {"system": runtime_platform.system(),
                           "libc": dict(zip(("name", "version"), runtime_platform.libc_ver()))},
               "artifacts": {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in [*binaries, args.wheel, args.sdk_wheel]}}

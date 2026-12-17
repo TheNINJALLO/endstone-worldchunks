@@ -119,6 +119,9 @@ class WorldChunksPlugin : public endstone::Plugin {
     }
     void onEnable() override
     {
+        if (!getServer().isPrimaryThread() || !getServer().getLevel()) {
+            throw std::runtime_error("WorldChunks must be enabled after world initialization on the server thread");
+        }
         if (!native_) {
             return;
         }
@@ -300,10 +303,12 @@ class WorldChunksPlugin : public endstone::Plugin {
         return true;
     }
 };
-ENDSTONE_PLUGIN("worldchunks", "0.5.1", WorldChunksPlugin)
+ENDSTONE_PLUGIN("worldchunks", "0.5.2", WorldChunksPlugin)
 {
     description = "Native chunk residency control for the exact BDS 1.26.71.1 build";
-    load = endstone::PluginLoadOrder::Startup;
+    // onLoad still installs hooks before BDS constructs its chunk views.
+    // Activate listeners/tasks after the world exists on the server thread.
+    load = endstone::PluginLoadOrder::PostWorld;
     permission("worldchunks.admin")
         .description("Manage native chunk residency")
         .default_(endstone::PermissionDefault::Operator);

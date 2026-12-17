@@ -84,9 +84,11 @@ def verify_worldchunks(proof, files, platform, version):
                      "moving ticking mob releases old footprint",
                      "removing ticking ability releases the mob footprint"})
     require(proof.get("public_api") == 1, "Missing public API qualification")
+    require(proof.get("lifecycle_log_checked") is True, "Server lifecycle errors were not checked")
     expected.add("public API retention configuration survives restart")
     for phase in ("raw", "bundle"):
         expected.update({phase + " C++ SDK conformance", phase + " Python SDK conformance",
+                         phase + " startup has no lifecycle errors",
                          phase + " plugin-disable cleanup preserves manual pin",
                          phase + " API ownership respects manual commands and denies"})
         for language, minimum in (("C++", 16), ("Python", 26)):
