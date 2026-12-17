@@ -7,6 +7,6 @@ compiler.libcxx=libc++
 compiler.cppstd=20
 build_type=Release
 [conf]
-tools.build:compiler_executables={"c":"clang-20","cpp":"clang++-20"}
+tools.build:compiler_executables={"c":"clang","cpp":"clang++"}
 tools.cmake.cmaketoolchain:generator=Ninja
 tools.build:jobs=4

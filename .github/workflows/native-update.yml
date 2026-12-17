@@ -33,19 +33,10 @@ jobs:
       - name: Install build and runtime dependencies
         run: python -m pip install conan==2.31.1 cmake ninja endstone==0.11.18
       - name: Configure Conan remotes
+        if: runner.os == 'Windows'
         run: |
           conan remote add endstone https://conan.cloudsmith.io/endstone/conan/ --force
           conan remote add conancenter https://center2.conan.io --force
-      - name: Install Linux Clang 20
-        if: runner.os == 'Linux'
-        shell: bash
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y wget gnupg lsb-release software-properties-common
-          wget -q https://apt.llvm.org/llvm.sh -O /tmp/llvm.sh
-          echo '03878e08f47b66cc95bc4b544b0db3c6d9ce8d60e6cf2492ae357984330a9eae  /tmp/llvm.sh' | sha256sum -c -
-          sudo bash /tmp/llvm.sh 20
-          sudo apt-get install -y libc++-20-dev libc++abi-20-dev ninja-build
       - name: Install Windows LLVM 20 and locate Visual Studio
         if: runner.os == 'Windows'
         shell: pwsh
@@ -61,11 +52,15 @@ jobs:
           $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
           $vsRoot = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
           "VS_ROOT=$vsRoot" >> $env:GITHUB_ENV
-      - name: Build Linux plugins and policy tests
+      - name: Build and qualify Linux on glibc 2.31
         if: runner.os == 'Linux'
         shell: bash
         run: |
-          bash scripts/build.sh
+          docker run --rm \
+            --volume "$GITHUB_WORKSPACE:/workspace" --workdir /workspace \
+            --env WORLDCHUNKS_HOST_UID="$(id -u)" --env WORLDCHUNKS_HOST_GID="$(id -g)" \
+            ghcr.io/endstonemc/manylinux_2_31_x86_64_clang20@sha256:2009289b287ce0cecfb29365753b77ab4999372def792564084ac81c8da009e9 \
+            bash scripts/ci_linux_portable.sh
       - name: Build Windows plugins
         if: runner.os == 'Windows'
         shell: cmd
@@ -74,27 +69,31 @@ jobs:
           set "PATH=%LLVM_BIN%;%PATH%"
           powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build.ps1
       - name: Run retention, migration and protection policy tests
+        if: runner.os == 'Windows'
         run: ctest --test-dir ${{ matrix.build }} --output-on-failure
-      - name: Run Python tests and build the platform wheel
+      - name: Run Python tests
+        run: python -m unittest discover -s tests -v
+      - name: Build the Windows platform and SDK wheels
+        if: runner.os == 'Windows'
         run: |
-          python -m unittest discover -s tests -v
           python scripts/build_wheel.py ${{ matrix.platform }}
           python scripts/build_wheel.py sdk
       - name: Qualify raw plugins, bundle wheel, cleanup and persisted restart
         run: >-
           python tests/qualify_runtime.py --build-dir ${{ matrix.build }}
-          --wheel dist/endstone_worldchunks_bundle-0.5.0-py3-none-${{ matrix.platform }}.whl
-          --sdk-wheel dist/endstone_worldchunks_api-0.5.0-py3-none-any.whl
+          --wheel dist/endstone_worldchunks_bundle-0.5.1-py3-none-${{ matrix.platform }}.whl
+          --sdk-wheel dist/endstone_worldchunks_api-0.5.1-py3-none-any.whl
           --server "${{ runner.temp }}/worldchunks-qualification"
           --output evidence/endstone-0.11.18/${{ matrix.platform }}/qualification.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: worldchunks-0.5.0-${{ matrix.platform }}
+          name: worldchunks-0.5.1-${{ matrix.platform }}
           path: |
             build/endstone_worldchunks*.so
             build-windows/endstone_worldchunks*.dll
             dist/*.whl
             evidence/endstone-0.11.18/**/*.json
+            evidence/endstone-0.11.18/linux_x86_64/*server.log
             ${{ runner.temp }}/worldchunks-qualification/*server.log
           if-no-files-found: warn

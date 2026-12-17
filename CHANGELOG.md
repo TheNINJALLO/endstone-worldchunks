@@ -1,3 +1,10 @@
+## 0.5.1 - Linux container compatibility
+
+- Build Linux binaries and all native dependencies against Endstone's glibc 2.31 / Clang 20 image, fixing `GLIBC_2.38 not found` in older hosting containers.
+- Reject higher glibc symbol requirements and unbundled compiler/runtime dependencies before release.
+- Require the same raw plugins and bundle wheel to pass all 25 runtime checks on glibc 2.31 and modern Linux; retain Windows qualification.
+- Preserve API 1, retention policy 2, configuration paths and the exact BDS/Endstone binary guards.
+
 ## 0.5.0 - Python and C++ developer API
 
 - Add public API 1, typed Python and header-only C++ clients, structured errors and capability discovery.

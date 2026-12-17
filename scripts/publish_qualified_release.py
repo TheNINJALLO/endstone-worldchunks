@@ -140,6 +140,23 @@ def prepare(config, incoming, source, stage):
             require(len(reports) == 1, f"Missing current {platform} runtime report")
             proof = read(reports[0])
             verify_worldchunks(proof, [*binaries, wheel, sdk], platform, version)
+            if platform == "linux":
+                floor = read(one(incoming, "qualification-glibc231.json"))
+                verify_worldchunks(floor, [*binaries, wheel, sdk], platform, version)
+                require(floor.get("runtime", {}).get("libc") == {"name": "glibc", "version": "2.31"},
+                        "Missing live qualification on glibc 2.31")
+                abi = read(one(incoming, "linux-abi.json"))
+                require(abi.get("passed") is True and abi.get("max_allowed_glibc") == "2.31", "Linux ABI gate is closed")
+                require(set(abi.get("files", {})) == {p.name for p in binaries}, "Incomplete Linux ABI report")
+                for binary in binaries:
+                    entry = abi["files"][binary.name]
+                    require(entry.get("sha256") == sha(binary), "ABI report identifies a different Linux binary")
+                    require(tuple(map(int, entry["max_glibc"].split("."))) <= (2, 31), "Linux glibc baseline exceeded")
+                floor.update(source_commit=source)
+                portable = ROOT / "evidence/endstone-0.11.18/linux-x64"
+                portable.mkdir(parents=True, exist_ok=True)
+                (portable / "qualification-glibc231.json").write_text(json.dumps(floor, indent=2) + "\n", encoding="utf-8")
+                (portable / "linux-abi.json").write_text(json.dumps(abi, indent=2) + "\n", encoding="utf-8")
             for binary in binaries:
                 copy(binary, ROOT / build / binary.name)
             copy(wheel, ROOT / "dist" / wheel.name)

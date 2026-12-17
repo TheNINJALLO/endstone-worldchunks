@@ -1545,7 +1545,7 @@ Json Native::api(const Json& request)
     auto& s = impl_->state;
     const auto op = sdk::stringField(request, "op");
     if (op == "capabilities") {
-        return {{"public_api", 1}, {"version", "0.5.0"}, {"retention_policy", 2},
+        return {{"public_api", 1}, {"version", "0.5.1"}, {"retention_policy", 2},
                 {"bds", "1.26.71.1"}, {"endstone", "0.11.18"}, {"network_protocol", 2259},
                 {"radius_counts_center", true}, {"ticket_limit", ChunkTickets::limit},
                 {"max_duration_ticks", 72000}, {"generation_margin", 6},
