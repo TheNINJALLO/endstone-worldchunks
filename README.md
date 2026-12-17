@@ -1,4 +1,4 @@
-# WorldChunks 0.4.0
+# WorldChunks 0.5.0
 
 Chunk control and automatic cleanup for **Endstone 0.11.18**, **BDS 1.26.71.1 /
 runtime 26.71**, protocol **2259**, and **CPython 3.14** on Linux and Windows x86-64.
@@ -10,7 +10,7 @@ independent `retain_ticking_areas` and `retain_ticking_mobs` settings. Pins and
 protection leases remain supported. Travel and generation can temporarily retain
 neighboring chunks.
 
-Download the matching platform assets from [v0.4.0](https://github.com/TheNINJALLO/endstone-worldchunks/releases/tag/v0.4.0).
+Download the matching platform assets from [v0.5.0](https://github.com/TheNINJALLO/endstone-worldchunks/releases/tag/v0.5.0).
 Install either the platform bundle wheel or both native plugins in `plugins/`
 while stopped, preserving configuration/data.
 Use Python 3.14 and `endstone==0.11.18`, then check `/wc status` and `/wco status`.
@@ -33,11 +33,20 @@ for a 3×3 player area. Manual `/wc unload` rules remain explicit overrides. See
 [commands](docs/commands.md), [optimizer behavior](docs/optimizer.md), and
 [integrations](docs/integrations.md).
 
+The [Python and C++ developer API](docs/api.md) adds owned chunk tickets,
+asynchronous readiness, expiring region protection, plugin-disable cleanup and
+atomic retention configuration. Bundle wheels include the Python module;
+raw-plugin users can install the standalone API wheel. C++ headers are included
+in platform ZIPs. Tickets keep chunks resident; native ticking owners determine
+whether they simulate.
+
 The release workflow builds both native platforms, runs deterministic policy and
 configuration tests, and qualifies raw plugins and bundle wheels in disposable
 headless servers before publishing. Release archives contain executed platform
 qualification reports and checksums. Checks cover active areas, ticking mobs,
 movement, removal of ticking abilities, saved data, restart and clean shutdown.
+Both SDKs are also exercised inside raw-plugin and bundle deployments, including
+distant generation, independent ownership, expiry and native cleanup.
 No connected client is used by that workflow; connected-player checks remain a
 separate test. See [validation scope](docs/validation.md).
 

@@ -16,7 +16,7 @@ An unload rule blocks `MainChunkSource::getExistingChunk`, `createNewChunk`, and
 
 Shutdown releases plugin ownership, then flushes each Dimension's chunk garbage collector (virtual slot 7 on Linux / 6 on Windows), the chunk source's thread batch (slot 29), and pending discarded writes (slot 28) before removing hooks. This ordering was established on Endstone 0.11.11: deferred chunk disposal during the later Level destructor can emit an unload event after Endstone's server singleton has been destroyed. A GDB trace reproduced that null-server access before the explicit flush was added.
 
-New distant chunks require more than a single `getOrLoadChunk` call. While a pinned center is unfinished, the adapter requests and retains a thirteen-by-thirteen neighborhood, retries the native loading pipeline each tick, and dispatches pending chunk tasks using the same native routine as the ChunkView fetch callback (`0xcfdd3e0`, boolean argument false). The center advances through terrain, decoration, replacement-data checks and lighting. Once state 11 is reached, the temporary neighborhood is released. Denied neighbors remain denied and can prevent generation from completing; `status.pending_generation` exposes unfinished pins. Releasing a pin also releases its temporary neighborhood.
+New distant chunks require more than a single `getOrLoadChunk` call. While a pinned center is unfinished, the adapter requests and retains a thirteen-by-thirteen neighborhood, retries the native loading pipeline each tick, and dispatches pending chunk tasks using the same native routine as the ChunkView fetch callback (verified `abi::dispatch`, boolean argument false). The center advances through terrain, decoration, replacement-data checks and lighting. Once state 11 is reached, the temporary neighborhood is released. Denied neighbors remain denied and can prevent generation from completing; `status.pending_generation` exposes unfinished pins. Releasing a pin also releases its temporary neighborhood.
 
 ## Simulation radius
 
@@ -77,14 +77,16 @@ Clang 20 and libc++ are essential: shared pointers and vectors cross the ABI. Th
 ## Repository research
 
 - [endstone](https://github.com/EndstoneMC/endstone/tree/v0.11.18): plugin API, startup lifecycle, scheduler, public loaded-chunk enumeration, native chunk-source declarations, and wrapper implementations.
-- [bedrock-protocol](https://github.com/EndstoneMC/bedrock-protocol): versioned codecs and chunk packet schemas. Protocol 2193 matches this server generation.
-- [protocol-docs](https://github.com/EndstoneMC/protocol-docs): documents the native protocols; the verified 1.26.71.1 target uses protocol 2225. RequestChunkRadius (69), ChunkRadiusUpdated (70), and NetworkChunkPublisherUpdate (121) concern network visibility and publication; they do not release native chunk owners.
-- [protocol-dumper](https://github.com/EndstoneMC/protocol-dumper): explains the cereal/EnTT reflection pipeline behind generated packet schemas. It is a schema discovery tool, not an ownership controller; it is not preloaded into the test server.
+- [bedrock-protocol](https://github.com/EndstoneMC/bedrock-protocol): versioned codecs, including protocol 2259 for this server generation.
+- [bedrock-data r26_u7](https://github.com/EndstoneMC/bedrock-data/tree/r26_u7): matching 1.26.71.1 data and protocol 2259. Its default r26_u6 branch targets an older release.
+- [protocol-docs r26_u7](https://github.com/EndstoneMC/protocol-docs/tree/r26_u7): the verified 1.26.71.1 target uses protocol 2259. RequestChunkRadius (69), ChunkRadiusUpdated (70), and NetworkChunkPublisherUpdate (121) concern network visibility and publication. TickingAreasLoadStatus (179) reports preload waiting. These packets do not release native chunk owners.
+- [protocol-dumper](https://github.com/EndstoneMC/protocol-dumper): archived reflection-based schema tool; its README points to bedrock-dumper, whose repository was not publicly accessible during this audit. Neither dumper was preloaded into the test server.
+- [spyglass](https://github.com/EndstoneMC/spyglass): client-side packet capture. Matching 1.26.71 client support was not established and no client capture was executed.
 - [dwarf2cpp](https://github.com/EndstoneMC/dwarf2cpp): requires DWARF debug information. The supplied retail Linux ELF has no DWARF sections, so full automatic header recovery is unavailable. RTTI, vtables, unwind function boundaries, Endstone runtime symbols, disassembly, and live tests were used instead.
 - [bedrock-server-data](https://github.com/EndstoneMC/bedrock-server-data): release metadata and platform archive hashes. Both supplied ZIP files were identified and hashed, and each platform has its own verified ABI adapter.
 - [remote-dev](https://github.com/EndstoneMC/remote-dev): Clang 20 / libc++ toolchain reference.
 
-Exact repository revisions are recorded in the compatibility manifest. The research tools in `scripts/` inspect local binaries; they do not turn guessed addresses into a supported adapter. Packet injection is deliberately absent because server residency is controlled through native ownership.
+Exact research revisions and their use are recorded in `evidence/public-api/upstream-research.json`. `scripts/audit_linux_bds.py` reproduces the supplied archive/ELF identity and absence of DWARF sections. The research tools inspect local binaries; offline evidence does not qualify a runtime adapter. Server residency is controlled through native ownership.
 
 ## Windows adapter
 
@@ -103,7 +105,7 @@ Windows offsets are kept beside the Linux offsets in `include/worldchunks/abi.h`
 The main source is at Dimension + `0x1d8`; view bounds start at `0x140`, its lock
 is at `0x138`, and its two ownership buffers are at `0x170` and `0x188`. Chunk
 position, state, and last tick are at `0x78`, `0xf0`, and `0x128`. The Level ticking
-vector is reached through the getter at `0x7db1b0` (Level + `0x650`).
+vector is reached through the verified `abi::level_offsets` getter.
 
 The Endstone runtime PDB and read-only probes provided the initial layouts;
 live tests check actual residency, ownership release, and persistence. The

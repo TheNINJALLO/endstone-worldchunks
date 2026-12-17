@@ -1,4 +1,5 @@
 #include "worldchunks/api.h"
+#include "worldchunks/api_protocol.h"
 #include "worldchunks/native.h"
 #include "worldchunks/optimizer_config.h"
 #include "worldchunks/presentation.h"
@@ -9,6 +10,7 @@
 #include <endstone/event/player/player_quit_event.h>
 #include <endstone/event/player/player_respawn_event.h>
 #include <endstone/event/player/player_teleport_event.h>
+#include <endstone/event/server/plugin_disable_event.h>
 #include <endstone/level/dimension.h>
 #include <endstone/plugin/plugin.h>
 #include <endstone/scheduler/scheduler.h>
@@ -18,6 +20,15 @@
 
 namespace {
 worldchunks::Native* api_native{};
+}
+extern "C" ENDSTONE_EXPORT const char* worldchunks_api_v1(const char* input) noexcept
+{
+    static thread_local std::string result;
+    result = worldchunks::sdk::respond(input ? std::string_view(input) : std::string_view{}, [](const auto& request) {
+        if (!api_native) throw worldchunks::sdk::Error("not_available", "WorldChunks native API is unavailable");
+        return api_native->api(request);
+    }).dump();
+    return result.c_str();
 }
 extern "C" ENDSTONE_EXPORT const char* worldchunks_request_v1(const char* input) noexcept
 {
@@ -115,6 +126,7 @@ class WorldChunksPlugin : public endstone::Plugin {
         registerEvent(&WorldChunksPlugin::onQuit, *this, endstone::EventPriority::Monitor);
         registerEvent(&WorldChunksPlugin::onTeleport, *this, endstone::EventPriority::Monitor, true);
         registerEvent(&WorldChunksPlugin::onRespawn, *this, endstone::EventPriority::Monitor);
+        registerEvent(&WorldChunksPlugin::onPluginDisable, *this, endstone::EventPriority::Monitor);
         task_ = getServer().getScheduler().runTaskTimer(
             *this,
             [this] {
@@ -173,6 +185,13 @@ class WorldChunksPlugin : public endstone::Plugin {
             native_->spawnGrace();
         }
     }
+    void onPluginDisable(endstone::PluginDisableEvent& event)
+    {
+        if (native_ && &event.getPlugin() != this) {
+            try { native_->releaseOwner(event.getPlugin().getDescription().getName()); }
+            catch (const std::exception& e) { getLogger().warning("Could not release disabled plugin's chunk resources: {}", e.what()); }
+        }
+    }
     bool onCommand(endstone::CommandSender& sender, const endstone::Command&,
                    const std::vector<std::string>& raw) override
     {
@@ -183,6 +202,17 @@ class WorldChunksPlugin : public endstone::Plugin {
                 for (std::string word; stream >> word;) {
                     args.push_back(std::move(word));
                 }
+            }
+            if (args.size() == 2 && args[0] == "api") {
+                const auto response = worldchunks::sdk::respondHex(args[1], [&](const auto& request) {
+                    if (!sender.hasPermission("worldchunks.admin")) {
+                        throw worldchunks::sdk::Error("forbidden", "Missing worldchunks.admin permission");
+                    }
+                    if (!native_) throw worldchunks::sdk::Error("not_available", "Native adapter is unavailable");
+                    return native_->api(request);
+                });
+                sender.sendMessage("WORLDCHUNKS_API " + response.dump());
+                return true;
             }
             const bool json = worldchunks::takeJsonFlag(args);
             if (!sender.hasPermission("worldchunks.admin")) {
@@ -270,7 +300,7 @@ class WorldChunksPlugin : public endstone::Plugin {
         return true;
     }
 };
-ENDSTONE_PLUGIN("worldchunks", "0.4.0", WorldChunksPlugin)
+ENDSTONE_PLUGIN("worldchunks", "0.5.0", WorldChunksPlugin)
 {
     description = "Native chunk residency control for the exact BDS 1.26.71.1 build";
     load = endstone::PluginLoadOrder::Startup;

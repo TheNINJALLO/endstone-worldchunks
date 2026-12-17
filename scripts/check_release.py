@@ -16,7 +16,7 @@ for line in (DIST / "SHA256SUMS").read_text().splitlines():
     assert path.parent == DIST and path.is_file(), name
     assert hashlib.sha256(path.read_bytes()).hexdigest() == digest, name
     entries.append(path)
-assert len(entries) == 8, "Expected four native plugins, two wheels and two ZIPs"
+assert len(entries) == 9, "Expected four native plugins, three wheels and two ZIPs"
 for path in entries:
     if path.suffix not in (".whl", ".zip"):
         continue
@@ -34,6 +34,7 @@ for path in entries:
             if name.endswith((".dll", ".so")):
                 assert archive.read(name) == (DIST / Path(name).name).read_bytes(), name
         if path.suffix == ".whl":
+            assert "endstone_worldchunks/api.py" in names and "endstone_worldchunks/py.typed" in names
             record = next(name for name in names if name.endswith(".dist-info/RECORD"))
             rows = list(csv.reader(io.StringIO(archive.read(record).decode())))
             assert {row[0] for row in rows} == set(names)
@@ -50,6 +51,7 @@ for path in entries:
                 assert digest == "sha256=" + actual and int(size) == len(data), name
         else:
             assert {"README.md", "LICENSE", "THIRD_PARTY_NOTICES.md"}.issubset(names)
+            assert {"docs/api.md", "include/worldchunks/client.h", "include/worldchunks/endstone_client.h"}.issubset(names)
 print(
-    "PASS: eight release artifacts, matching native binaries, valid wheel records, and clean archives"
+    "PASS: nine release artifacts, matching native binaries, public SDKs, valid wheel records, and clean archives"
 )

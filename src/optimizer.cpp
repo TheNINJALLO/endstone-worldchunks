@@ -56,7 +56,7 @@ class WorldChunksOptimizer : public endstone::Plugin {
     {
         auto* provider = getServer().getPluginManager().getPlugin("worldchunks");
         if (!provider || !provider->isEnabled()) {
-            throw std::runtime_error("Install WorldChunks 0.4.0 alongside the optimizer");
+            throw std::runtime_error("Install WorldChunks 0.5.0 alongside the optimizer");
         }
         // Endstone loads a shadow copy with RTLD_LOCAL. Resolve the API in that
         // already loaded module, without loading a second native adapter.
@@ -80,7 +80,7 @@ class WorldChunksOptimizer : public endstone::Plugin {
         dlclose(module);
 #endif
         if (!request_) {
-            throw std::runtime_error("WorldChunks is too old: install the bundled 0.4.0 native plugin");
+            throw std::runtime_error("WorldChunks is too old: install the bundled 0.5.0 native plugin");
         }
         const auto provider_status = call({{"op", "status"}});
         if (!provider_status.contains("compatibility_mode")) {
@@ -92,6 +92,10 @@ class WorldChunksOptimizer : public endstone::Plugin {
         if (provider_status.value("retention_policy", 1) != 2) {
             call({{"op", "disable"}});
             throw std::runtime_error("Update both WorldChunks native plugins: the core lacks retention policy 2");
+        }
+        if (provider_status.value("public_api", 0) != 1) {
+            call({{"op", "disable"}});
+            throw std::runtime_error("Update both WorldChunks native plugins: the core lacks public API 1");
         }
     }
     Json readConfig()
@@ -278,6 +282,25 @@ class WorldChunksOptimizer : public endstone::Plugin {
                     "are retained by default. Movement/spawn grace is 100 ticks.");
                 return true;
             }
+            if (args.size() == 2 && args[0] == "api") {
+                const auto response = worldchunks::sdk::respondHex(args[1], [&](const auto& request) {
+                    if (!ready_) throw worldchunks::sdk::Error("not_available", "Optimizer is not ready");
+                    if (!getServer().isPrimaryThread()) {
+                        throw worldchunks::sdk::Error("wrong_thread", "Use the primary server thread");
+                    }
+                    const auto op = worldchunks::sdk::stringField(request, "op");
+                    if (op == "configure") {
+                        if (!request.contains("settings")) throw worldchunks::sdk::Error("invalid_request", "Missing settings");
+                        apply(worldchunks::optimizerPatch(config_, request.at("settings")), true);
+                    }
+                    else if (op != "status") {
+                        throw worldchunks::sdk::Error("invalid_request", "Unknown optimizer API operation");
+                    }
+                    return status();
+                });
+                sender.sendMessage("WORLDCHUNKS_OPTIMIZER_API " + response.dump());
+                return true;
+            }
             if (args.size() == 1 && args[0] == "reload") {
                 auto candidate = readConfig();
                 connect();
@@ -340,7 +363,7 @@ class WorldChunksOptimizer : public endstone::Plugin {
         return true;
     }
 };
-ENDSTONE_PLUGIN("worldchunks_optimizer", "0.4.0", WorldChunksOptimizer)
+ENDSTONE_PLUGIN("worldchunks_optimizer", "0.5.0", WorldChunksOptimizer)
 {
     description = "Automatic player chunk radius and TPS-triggered cleanup for WorldChunks";
     depend = {"worldchunks"};

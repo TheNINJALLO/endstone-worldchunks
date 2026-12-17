@@ -3,6 +3,10 @@
 #include "worldchunks/optimizer_policy.h"
 #include "worldchunks/protection.h"
 #include "worldchunks/ticking_retention.h"
+#include "worldchunks/tickets.h"
+#include <endstone/command/command_sender_wrapper.h>
+#include <endstone/command/console_command_sender.h>
+#include <endstone/plugin/plugin.h>
 #include <endstone/level/chunk.h>
 #include <endstone/level/dimension.h>
 #include <endstone/level/level.h>
@@ -203,6 +207,8 @@ struct State {
     uint64_t cleanup_runs{}, cleanup_marked{}, cleanup_skipped{};
     std::string cleanup_reason;
     std::map<Key, Shared> pins;
+    ChunkTickets tickets;
+    std::map<Key, Shared> ticket_pins;
     std::map<Key, std::map<Key, Shared>> generation_neighbors;
     std::atomic<uint64_t> blocked{}, released{}, constructors{};
 #ifdef _WIN32
@@ -535,7 +541,7 @@ struct Native::Impl {
     }
     bool pinned(const Key& key)
     {
-        if (state.pins.contains(key)) {
+        if (state.pins.contains(key) || state.ticket_pins.contains(key)) {
             return true;
         }
         for (const auto& [center, neighbors] : state.generation_neighbors) {
@@ -551,6 +557,42 @@ struct Native::Impl {
     {
         const auto& [dim, x, z] = key;
         return state.protections.contains(reinterpret_cast<uintptr_t>(dim), x, z);
+    }
+    void liftAutomatic(void* dim, int x1, int z1, int x2, int z2, int margin = 6)
+    {
+        std::lock_guard guard(state.policy_mutex);
+        for (auto it = state.optimizer_denied.begin(); it != state.optimizer_denied.end();) {
+            const auto& [d, x, z] = *it;
+            if (d == dim && x >= x1 - margin && x <= x2 + margin && z >= z1 - margin && z <= z2 + margin) {
+                state.restore_queue.push_back(*it);
+                it = state.optimizer_denied.erase(it);
+            }
+            else {
+                ++it;
+            }
+        }
+    }
+    void releaseTicketReferences(const ChunkTickets::Ticket& ticket)
+    {
+        if (state.tickets.count(ticket.dimension, ticket.x, ticket.z) != 0) {
+            return;
+        }
+        const Key key{reinterpret_cast<void*>(ticket.dimension), ticket.x, ticket.z};
+        state.ticket_pins.erase(key);
+        if (!state.pins.contains(key)) {
+            state.generation_neighbors.erase(key);
+        }
+    }
+    Json ticketState(const std::string& owner, const std::string& id)
+    {
+        const auto* ticket = state.tickets.find(owner, id);
+        if (!ticket) {
+            throw sdk::Error("not_found", "Ticket expired, was released, or was cancelled by an operator");
+        }
+        auto chunk = existing(reinterpret_cast<void*>(ticket->dimension), {ticket->x, ticket->z});
+        return {{"owner", owner}, {"id", id}, {"dimension", ticket->dimension_name},
+                {"x", ticket->x}, {"z", ticket->z}, {"remaining_ticks", ticket->expires - state.ticks},
+                {"resident", bool(chunk)}, {"ready", chunk && field<uint8_t>(chunk.get(), abi::chunk_state) == 11}};
     }
     void refreshTickingRetention()
     {
@@ -813,8 +855,11 @@ struct Native::Impl {
         std::set<void*> pending_sources;
         for (auto it = state.generation_neighbors.begin(); it != state.generation_neighbors.end();) {
             const auto& key = it->first;
-            auto pin = state.pins.find(key);
-            if (pin == state.pins.end() || field<uint8_t>(pin->second.get(), abi::chunk_state) == 11) {
+            auto manual = state.pins.find(key);
+            auto ticket = state.ticket_pins.find(key);
+            auto* pin = manual != state.pins.end() ? &manual->second
+                                                 : ticket != state.ticket_pins.end() ? &ticket->second : nullptr;
+            if (!pin || field<uint8_t>(pin->get(), abi::chunk_state) == 11) {
                 it = state.generation_neighbors.erase(it);
                 continue;
             }
@@ -840,7 +885,8 @@ struct Native::Impl {
             }
             auto chunk = callLoad(slot<Load>(src, abi::load_slot), src, {x, z}, 1, false);
             if (chunk) {
-                pin->second = std::move(chunk);
+                if (manual != state.pins.end()) manual->second = chunk;
+                if (ticket != state.ticket_pins.end()) ticket->second = std::move(chunk);
             }
             ++it;
         }
@@ -987,6 +1033,9 @@ void Native::stop()
             s.optimizer_enabled = false;
         }
         s.pins.clear();
+        s.tickets.clear();
+        s.ticket_pins.clear();
+        s.protections = ChunkProtections{};
         s.generation_neighbors.clear();
         // Releasing the final owner queues disposal on the Dimension collector.
         // Drain it while Endstone still exists: its unload-event callback uses
@@ -1012,7 +1061,11 @@ void Native::stop()
 void Native::tick()
 {
     impl_->requireMain();
-    impl_->state.protections.expire(++impl_->state.ticks);
+    auto& state = impl_->state;
+    for (const auto& expired : state.tickets.expire(++state.ticks)) {
+        impl_->releaseTicketReferences(expired);
+    }
+    state.protections.expire(state.ticks);
     try {
         impl_->refreshTickingRetention();
     }
@@ -1057,6 +1110,9 @@ Json Native::status()
             {"retention_policy", 2},
             {"radius_counts_center", true},
             {"pins", s.pins.size()},
+            {"public_api", 1},
+            {"api_tickets", s.tickets.entries().size()},
+            {"api_protections", s.protections.ownedRegions().size()},
             {"pending_generation", s.generation_neighbors.size()},
             {"blocked_requests", s.blocked.load()},
             {"released_view_references", s.released.load()},
@@ -1083,6 +1139,8 @@ Json Native::inspect(const std::string& name, int x, int z)
                    {"z", z},
                    {"denied", denied},
                    {"resident", bool(chunk)},
+                   {"api_tickets", impl_->state.tickets.count(reinterpret_cast<uintptr_t>(dim), x, z)},
+                   {"ready", chunk && field<uint8_t>(chunk.get(), abi::chunk_state) == 11},
                    {"optimizer_denied", optimized},
                    {"retained_by_ticking", impl_->state.tickingRetained({dim, x, z})},
                    {"protected", impl_->protectedChunk({dim, x, z})},
@@ -1099,6 +1157,8 @@ Json Native::deny(const std::string& name, int x, int z)
     auto* dim = impl_->dimension(name);
     const Key key{dim, x, z};
     impl_->state.pins.erase(key);
+    impl_->state.tickets.releaseChunk(reinterpret_cast<uintptr_t>(dim), x, z);
+    impl_->state.ticket_pins.erase(key);
     impl_->state.generation_neighbors.erase(key);
     for (auto& [center, neighbors] : impl_->state.generation_neighbors) {
         neighbors.erase(key);
@@ -1159,7 +1219,9 @@ Json Native::unpin(const std::string& name, int x, int z)
     impl_->requireMain();
     auto* dim = impl_->dimension(name);
     impl_->state.pins.erase({dim, x, z});
-    impl_->state.generation_neighbors.erase({dim, x, z});
+    if (!impl_->state.ticket_pins.contains({dim, x, z})) {
+        impl_->state.generation_neighbors.erase({dim, x, z});
+    }
     return inspect(name, x, z);
 }
 Json Native::views()
@@ -1273,7 +1335,7 @@ Json Native::reset()
         impl_->restoreViews(dim, {x, z});
     }
     s.pins.clear();
-    s.generation_neighbors.clear();
+    std::erase_if(s.generation_neighbors, [&](const auto& entry) { return !s.ticket_pins.contains(entry.first); });
     return policy();
 }
 void Native::joined(endstone::Player& player)
@@ -1426,6 +1488,7 @@ Json Native::optimizer(const Json& request)
     }
     std::lock_guard guard(s.policy_mutex);
     return {{"api", 1},
+            {"public_api", 1},
             {"retention_policy", 2},
             {"radius_counts_center", true},
             {"protection_api", 1},
@@ -1459,5 +1522,179 @@ Json Native::optimizer(const Json& request)
             {"grace_ticks", s.grace_ticks},
             {"player_centers", s.player_centers.size()},
             {"effective_simulation_radius", s.effective_radius}};
+}
+Json Native::releaseOwner(const std::string& owner)
+{
+    impl_->requireMain();
+    sdk::identifier(owner, "owner");
+    const auto removed = impl_->state.tickets.releaseOwner(owner);
+    for (const auto& ticket : removed) {
+        impl_->releaseTicketReferences(ticket);
+    }
+    const auto protections = impl_->state.protections.releaseOwner(owner);
+    return {{"tickets_released", removed.size()}, {"protections_released", protections}};
+}
+
+Json Native::api(const Json& request)
+{
+    if (!impl_->server.isPrimaryThread()) {
+        throw sdk::Error("wrong_thread", "Schedule WorldChunks API calls on the primary server thread");
+    }
+    impl_->requireMain();
+    sdk::validateRequest(request);
+    auto& s = impl_->state;
+    const auto op = sdk::stringField(request, "op");
+    if (op == "capabilities") {
+        return {{"public_api", 1}, {"version", "0.5.0"}, {"retention_policy", 2},
+                {"bds", "1.26.71.1"}, {"endstone", "0.11.18"}, {"network_protocol", 2259},
+                {"radius_counts_center", true}, {"ticket_limit", ChunkTickets::limit},
+                {"max_duration_ticks", 72000}, {"generation_margin", 6},
+                {"operations", {"status", "chunk.inspect", "ticket.acquire", "ticket.get", "ticket.renew",
+                                "ticket.release", "ticket.list", "protection.acquire", "protection.release",
+                                "protection.list", "owner.release", "retention.get", "retention.configure", "cleanup.run"}}};
+    }
+    if (op == "status") return status();
+    auto coordinates = [&] {
+        return Pos{sdk::integerField(request, "x", -1874999, 1874999),
+                   sdk::integerField(request, "z", -1874999, 1874999)};
+    };
+    auto dimension = [&](const std::string& name) {
+        try { return impl_->dimension(name); }
+        catch (const std::exception&) { throw sdk::Error("invalid_request", "Unknown dimension: " + name); }
+    };
+    if (op == "chunk.inspect") {
+        const auto pos = coordinates();
+        const auto name = sdk::stringField(request, "dimension");
+        dimension(name);
+        return inspect(name, pos.x, pos.z);
+    }
+    const auto owner = sdk::stringField(request, "owner");
+    sdk::identifier(owner, "owner");
+    auto requireOwner = [&] {
+        auto* plugin = impl_->server.getPluginManager().getPlugin(owner);
+        if (owner != "console" && (!plugin || !plugin->isEnabled())) {
+            throw sdk::Error("not_available", "Owner plugin is not enabled: " + owner);
+        }
+    };
+    if (op == "owner.release") return releaseOwner(owner);
+    if (op == "ticket.list") {
+        Json tickets = Json::array();
+        for (const auto& [key, ticket] : s.tickets.entries()) {
+            if (ticket.owner == owner) tickets.push_back(impl_->ticketState(owner, ticket.id));
+        }
+        return tickets;
+    }
+    if (op == "protection.list") {
+        Json regions = Json::array();
+        for (const auto& [key, region] : s.protections.ownedRegions()) {
+            if (key.first == owner) {
+                regions.push_back({{"owner", owner}, {"id", key.second}, {"dimension", region.dimension_name},
+                                   {"x1", region.x1}, {"z1", region.z1}, {"x2", region.x2}, {"z2", region.z2},
+                                   {"remaining_ticks", region.expires - s.ticks}});
+            }
+        }
+        return regions;
+    }
+    if (op == "retention.get" || op == "retention.configure") {
+        requireOwner();
+        auto* optimizer = impl_->server.getPluginManager().getPlugin("worldchunks_optimizer");
+        if (!optimizer || !optimizer->isEnabled()) {
+            throw sdk::Error("not_available", "The WorldChunks optimizer is not enabled");
+        }
+        Json forwarded = {{"api", 1}, {"op", op == "retention.get" ? "status" : "configure"}};
+        if (op == "retention.configure") {
+            if (!request.contains("settings")) throw sdk::Error("invalid_request", "settings must be an object");
+            forwarded["settings"] = request.at("settings");
+        }
+        Json response;
+        std::string failure;
+        endstone::CommandSenderWrapper sender(impl_->server.getCommandSender(),
+            [&](const endstone::Message& message) {
+                if (const auto* text = std::get_if<std::string>(&message); text && text->starts_with("WORLDCHUNKS_OPTIMIZER_API ")) {
+                    response = Json::parse(text->substr(std::string_view("WORLDCHUNKS_OPTIMIZER_API ").size()));
+                }
+            },
+            [&](const endstone::Message& message) {
+                if (const auto* text = std::get_if<std::string>(&message)) failure = *text;
+                else failure = "Optimizer command failed";
+            });
+        const bool dispatched = impl_->server.dispatchCommand(sender, "wco api " + sdk::hexEncode(forwarded.dump()));
+        if (!dispatched || !failure.empty() || response.is_null()) {
+            throw sdk::Error("not_available", failure.empty() ? "Optimizer API did not respond" : failure);
+        }
+        return sdk::result(response);
+    }
+    if (op == "cleanup.run") {
+        requireOwner();
+        if (!s.optimizer_enabled || s.compatibility_mode) {
+            throw sdk::Error("conflict", "Enable optimizer cleanup and disable compatibility mode first");
+        }
+        return optimizer({{"op", "cleanup"}, {"reason", "api:" + owner}});
+    }
+    const auto id = sdk::stringField(request, "id");
+    sdk::identifier(id, "id");
+    if (op == "ticket.get") return impl_->ticketState(owner, id);
+    if (op == "ticket.release") {
+        const auto* found = s.tickets.find(owner, id);
+        if (!found) return {{"released", false}};
+        const auto ticket = *found;
+        s.tickets.release(owner, id);
+        impl_->releaseTicketReferences(ticket);
+        return {{"released", true}};
+    }
+    if (op == "protection.release") return {{"released", s.protections.releaseOwned(owner, id)}};
+    requireOwner();
+    const int ticks = request.contains("ticks") ? sdk::integerField(request, "ticks", 1, 72000) : 1200;
+    if (op == "ticket.renew") {
+        const auto* found = s.tickets.find(owner, id);
+        if (!found) throw sdk::Error("not_found", "Ticket expired or was released");
+        const auto ticket = *found;
+        s.tickets.acquire(owner, id, ticket.dimension, ticket.dimension_name, ticket.x, ticket.z, ticks, s.ticks);
+        return impl_->ticketState(owner, id);
+    }
+    const auto name = sdk::stringField(request, "dimension");
+    auto* dim = dimension(name);
+    const auto address = reinterpret_cast<uintptr_t>(dim);
+    auto rejectManual = [&](int x1, int z1, int x2, int z2) {
+        std::lock_guard lock(s.policy_mutex);
+        for (const auto& [d, x, z] : s.denied) {
+            if (d == dim && x >= x1 - 6 && x <= x2 + 6 && z >= z1 - 6 && z <= z2 + 6) {
+                throw sdk::Error("conflict", "A manual unload rule overlaps the region or its generation margin");
+            }
+        }
+    };
+    if (op == "ticket.acquire") {
+        const auto pos = coordinates();
+        s.tickets.checkAcquire(owner, id, address, pos.x, pos.z, ticks);
+        rejectManual(pos.x, pos.z, pos.x, pos.z);
+        impl_->liftAutomatic(dim, pos.x, pos.z, pos.x, pos.z);
+        auto* source = impl_->source(dim);
+        auto chunk = callLoad(slot<Load>(source, abi::load_slot), source, pos, 1, false);
+        if (!chunk) throw sdk::Error("native_error", "Bedrock refused the chunk loading request");
+        s.tickets.acquire(owner, id, address, name, pos.x, pos.z, ticks, s.ticks);
+        s.ticket_pins[{dim, pos.x, pos.z}] = std::move(chunk);
+        if (field<uint8_t>(s.ticket_pins.at({dim, pos.x, pos.z}).get(), abi::chunk_state) != 11) {
+            s.generation_neighbors.try_emplace(Key{dim, pos.x, pos.z});
+        }
+        return impl_->ticketState(owner, id);
+    }
+    if (op == "protection.acquire") {
+        const int x1 = sdk::integerField(request, "x1", -1874999, 1874999);
+        const int z1 = sdk::integerField(request, "z1", -1874999, 1874999);
+        const int x2 = sdk::integerField(request, "x2", -1874999, 1874999);
+        const int z2 = sdk::integerField(request, "z2", -1874999, 1874999);
+        try { ChunkProtections::validate(id, x1, z1, x2, z2, ticks); }
+        catch (const std::exception& e) { throw sdk::Error("invalid_request", e.what()); }
+        if (!s.protections.ownedRegions().contains({owner, id}) &&
+            s.protections.regions().size() + s.protections.ownedRegions().size() >= ChunkProtections::limit) {
+            throw sdk::Error("limit_reached", "Protection limit reached (256 active jobs)");
+        }
+        rejectManual(x1, z1, x2, z2);
+        s.protections.protectOwned(owner, id, address, name, x1, z1, x2, z2, ticks, s.ticks);
+        impl_->liftAutomatic(dim, x1, z1, x2, z2);
+        return {{"owner", owner}, {"id", id}, {"dimension", name}, {"x1", x1}, {"z1", z1},
+                {"x2", x2}, {"z2", z2}, {"remaining_ticks", ticks}};
+    }
+    throw sdk::Error("invalid_request", "Unknown public API operation: " + op);
 }
 } // namespace worldchunks

@@ -3,6 +3,7 @@
 #include <map>
 #include <stdexcept>
 #include <string>
+#include <utility>
 
 namespace worldchunks {
 // Leases use server ticks: a TPS dip must not consume a job's loading deadline.
@@ -40,7 +41,7 @@ class ChunkProtections {
                  int ticks, uint64_t now)
     {
         validate(id, x1, z1, x2, z2, ticks);
-        if (!regions_.contains(id) && regions_.size() >= limit) {
+        if (!regions_.contains(id) && regions_.size() + owned_.size() >= limit) {
             throw std::runtime_error("Protection limit reached (256 active jobs)");
         }
         regions_.insert_or_assign(id, Region{dim, name, x1, z1, x2, z2, now + static_cast<uint64_t>(ticks)});
@@ -52,6 +53,7 @@ class ChunkProtections {
     void expire(uint64_t now)
     {
         std::erase_if(regions_, [now](const auto& entry) { return entry.second.expires <= now; });
+        std::erase_if(owned_, [now](const auto& entry) { return entry.second.expires <= now; });
     }
     bool contains(uintptr_t dim, int x, int z) const
     {
@@ -60,8 +62,30 @@ class ChunkProtections {
                 return true;
             }
         }
+        for (const auto& [id, region] : owned_) {
+            if (region.contains(dim, x, z)) {
+                return true;
+            }
+        }
         return false;
     }
+    void protectOwned(const std::string& owner, const std::string& id, uintptr_t dim, const std::string& name,
+                      int x1, int z1, int x2, int z2, int ticks, uint64_t now)
+    {
+        validate(owner, 0, 0, 0, 0, 1);
+        validate(id, x1, z1, x2, z2, ticks);
+        const auto key = std::make_pair(owner, id);
+        if (!owned_.contains(key) && regions_.size() + owned_.size() >= limit) {
+            throw std::runtime_error("Protection limit reached (256 active jobs)");
+        }
+        owned_.insert_or_assign(key, Region{dim, name, x1, z1, x2, z2, now + static_cast<uint64_t>(ticks)});
+    }
+    bool releaseOwned(const std::string& owner, const std::string& id) { return owned_.erase({owner, id}) != 0; }
+    size_t releaseOwner(const std::string& owner)
+    {
+        return std::erase_if(owned_, [&](const auto& entry) { return entry.first.first == owner; });
+    }
+    const std::map<std::pair<std::string, std::string>, Region>& ownedRegions() const { return owned_; }
     const std::map<std::string, Region>& regions() const
     {
         return regions_;
@@ -69,5 +93,6 @@ class ChunkProtections {
 
   private:
     std::map<std::string, Region> regions_;
+    std::map<std::pair<std::string, std::string>, Region> owned_;
 };
 } // namespace worldchunks

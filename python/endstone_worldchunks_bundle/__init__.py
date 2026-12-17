@@ -9,6 +9,9 @@ from endstone.plugin import Plugin
 class WorldChunksBundle(Plugin):
     api_version = "0.11"
     load = "STARTUP"
+    # Let Endstone resolve consumer dependencies before on_load dynamically
+    # registers the two native providers. Native names retain their real lookup.
+    provides = ["worldchunks", "worldchunks_optimizer"]
     description = "WorldChunks native plugin bundle"
     website = "https://github.com/TheNINJALLO/endstone-worldchunks"
 

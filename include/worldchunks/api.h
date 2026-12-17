@@ -9,3 +9,8 @@
 // interpretation for existing callers. The C ABI and protection API stay at v1.
 using WorldChunksRequestV1 = const char* (*)(const char*) noexcept;
 inline constexpr char WORLDCHUNKS_API_SYMBOL[] = "worldchunks_request_v1";
+
+// Public developer API, separate from the backward-compatible optimizer ABI.
+// Requests/responses use the api=1 envelope documented in docs/api.md.
+using WorldChunksApiV1 = const char* (*)(const char*) noexcept;
+inline constexpr char WORLDCHUNKS_PUBLIC_API_SYMBOL[] = "worldchunks_api_v1";

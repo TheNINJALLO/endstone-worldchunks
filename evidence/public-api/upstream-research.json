@@ -1,0 +1,60 @@
+{
+  "date": "2026-12-17",
+  "bds": "1.26.71.1",
+  "network_protocol": 2259,
+  "archive_audit": "evidence/public-api/linux-download-audit.json",
+  "repositories": [
+    {
+      "repository": "EndstoneMC/bedrock-server-data",
+      "ref": "v2",
+      "commit": "6f13e147f318c8e7210709bb2fbd14ef045bb483",
+      "url": "https://github.com/EndstoneMC/bedrock-server-data/tree/6f13e147f318c8e7210709bb2fbd14ef045bb483",
+      "use": "Release metadata and SHA-256 verification of the supplied 1.26.71.1 archive."
+    },
+    {
+      "repository": "EndstoneMC/bedrock-data",
+      "ref": "r26_u7",
+      "commit": "81497a0f3dc103f16cf19996cf907a22fcd4d32e",
+      "url": "https://github.com/EndstoneMC/bedrock-data/tree/81497a0f3dc103f16cf19996cf907a22fcd4d32e",
+      "use": "Matching 1.26.71.1 / protocol 2259 data; default r26_u6 targets an older build."
+    },
+    {
+      "repository": "EndstoneMC/protocol-docs",
+      "ref": "r26_u7",
+      "commit": "c14a3d7f35223c3b1b277eef94a2c0015e05edc1",
+      "url": "https://github.com/EndstoneMC/protocol-docs/tree/c14a3d7f35223c3b1b277eef94a2c0015e05edc1",
+      "use": "Chunk-radius/publication and ticking-area preload-status packet definitions; distinct from native residency."
+    },
+    {
+      "repository": "EndstoneMC/bedrock-protocol",
+      "ref": "main",
+      "commit": "aaaa1b6d86ed2c7e20cc5fe4abff04903f927516",
+      "url": "https://github.com/EndstoneMC/bedrock-protocol/tree/aaaa1b6d86ed2c7e20cc5fe4abff04903f927516",
+      "use": "2259 networking codecs; no native ownership control."
+    },
+    {
+      "repository": "EndstoneMC/dwarf2cpp",
+      "ref": "main",
+      "commit": "ab671d612ac096e61a6365d126d075eb89e0cb73",
+      "url": "https://github.com/EndstoneMC/dwarf2cpp/tree/ab671d612ac096e61a6365d126d075eb89e0cb73",
+      "use": "Inspected requirements; not executed because the supplied retail ELF has no DWARF sections."
+    },
+    {
+      "repository": "EndstoneMC/spyglass",
+      "ref": "main",
+      "commit": "229fef0959c9369ad05a51ff46478d4a3de00dc5",
+      "url": "https://github.com/EndstoneMC/spyglass/tree/229fef0959c9369ad05a51ff46478d4a3de00dc5",
+      "use": "Inspected client packet-capture tooling; not executed and matching 1.26.71 client support was not established."
+    },
+    {
+      "repository": "EndstoneMC/protocol-dumper",
+      "ref": "main",
+      "commit": "113579921115793e9683ef3b562884aff9dba331",
+      "url": "https://github.com/EndstoneMC/protocol-dumper/tree/113579921115793e9683ef3b562884aff9dba331",
+      "use": "Archived upstream; README says replaced by bedrock-dumper. Replacement repository was not publicly accessible during this audit."
+    }
+  ],
+  "conclusion": "Keep the exact fingerprint-guarded native loader and ownership engine; expose a separate public API rather than use networking packets to control residency.",
+  "executed_client_capture": false,
+  "runtime_qualification": "Provided separately by tests/qualify_runtime.py for the built release artifacts."
+}

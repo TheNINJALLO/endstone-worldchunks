@@ -107,3 +107,9 @@ Bounds are ordered, inclusive chunk coordinates and limited to 4,096 chunks per
 lease, excluding its margin; at most 256 leases can be active. Manual unload
 rules inside the region or its margin reject acquisition. Protection survives
 optimizer configuration changes but does not persist across server restarts.
+
+Python and C++ plugins can use the [public API](api.md) for owned loading tickets,
+readiness, protections and retention configuration. `/wc release` removes only
+the manual pin; `/wc reset` preserves API tickets. `/wc unload` explicitly cancels
+API tickets at that coordinate. The SDK command transport is `/wc api <hex-JSON>`
+with a correlated `WORLDCHUNKS_API` reply and the `worldchunks.admin` permission.
