@@ -1,5 +1,6 @@
 #pragma once
 #include <cmath>
+#include <cstdint>
 #include <optional>
 #include <string>
 
@@ -15,6 +16,19 @@ inline bool insideRetention(int x, int z, int cx, int cz, int chunks)
 {
     return chunks > 0 && insideRadius(x, z, cx, cz, chunks - 1);
 }
+
+struct PlayerRetentionWindow {
+    uintptr_t dimension;
+    int x, z;
+    bool recovering;
+    bool operator==(const PlayerRetentionWindow&) const = default;
+
+    bool contains(uintptr_t dim, int cx, int cz, int keep) const
+    {
+        return dim == dimension && (insideRetention(cx, cz, x, z, keep) ||
+                                    (recovering && insideRadius(cx, cz, x, z, 6)));
+    }
+};
 
 // Times are monotonic seconds, not server ticks, so lag cannot stretch intervals.
 class CleanupTrigger {

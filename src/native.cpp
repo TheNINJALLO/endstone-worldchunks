@@ -196,12 +196,13 @@ struct State {
     std::set<Key> optimizer_denied;
     ChunkProtections protections;
     uint64_t ticks{};
-    bool optimizer_enabled{}, optimizer_suspended{}, optimizer_loading{};
+    bool optimizer_enabled{}, player_recovery{}, optimizer_loading{};
     bool compatibility_mode{true};
     bool retain_ticking_areas{true}, retain_ticking_mobs{true};
     std::vector<TickingRegion> ticking_regions;
     int keep_radius{2}, optimizer_radius{2}, batch_size{32};
     std::set<Key> player_centers;
+    std::vector<PlayerRetentionWindow> player_windows;
     std::deque<Key> cleanup_queue, restore_queue;
     bool cleanup_requested{};
     uint64_t cleanup_runs{}, cleanup_marked{}, cleanup_skipped{};
@@ -240,7 +241,7 @@ struct State {
         std::lock_guard guard(policy_mutex);
         const Key key{dim, pos.x, pos.z};
         return denied.contains(key) ||
-               (optimizer_enabled && !compatibility_mode && !optimizer_suspended && optimizer_denied.contains(key) &&
+               (optimizer_enabled && !compatibility_mode && optimizer_denied.contains(key) &&
                 !tickingRetained(key));
     }
 };
@@ -529,15 +530,12 @@ struct Native::Impl {
             setChunk(view, chunk);
         }
     }
-    bool nearPlayer(const Key& key, int extra = 0)
+    bool retainedForPlayer(const Key& key)
     {
         const auto& [dim, x, z] = key;
-        for (const auto& [d, cx, cz] : state.player_centers) {
-            if (dim == d && insideRetention(x, z, cx, cz, state.keep_radius + extra)) {
-                return true;
-            }
-        }
-        return false;
+        return std::any_of(state.player_windows.begin(), state.player_windows.end(), [&](const auto& window) {
+            return window.contains(reinterpret_cast<uintptr_t>(dim), x, z, state.keep_radius);
+        });
     }
     bool pinned(const Key& key)
     {
@@ -706,6 +704,12 @@ struct Native::Impl {
                 return;
             }
         }
+        // A queued restore from an old center/config must not refill the full
+        // render view after the player's retention window has moved.
+        if (state.optimizer_enabled && !state.compatibility_mode && !state.player_centers.empty() &&
+            !retainedForPlayer(key) && !pinned(key) && !protectedChunk(key) && !state.tickingRetained(key)) {
+            return;
+        }
         bool visible = false;
         {
             std::lock_guard guard(state.views_mutex);
@@ -735,13 +739,10 @@ struct Native::Impl {
             }
             const bool moved = centers != s.player_centers;
             s.player_centers = std::move(centers);
-            if (moved) {
-                s.grace_ticks = 100;
-            }
+            std::vector<PlayerRetentionWindow> windows;
             s.optimizer_loading = false;
             for (const auto& key : s.player_centers) {
-                // Long generation can outlast the fixed travel grace. Keep the
-                // vanilla generation neighborhood until the occupied chunk loads.
+                // Recovery belongs to this destination, never the whole view.
                 bool manually_denied;
                 {
                     std::lock_guard guard(s.policy_mutex);
@@ -755,15 +756,25 @@ struct Native::Impl {
                 if (!chunk || field<uint8_t>(chunk.get(), abi::chunk_state) != 11) {
                     s.optimizer_loading = true;
                 }
+                windows.push_back({reinterpret_cast<uintptr_t>(dim), x, z,
+                                   s.spawn_pending || s.grace_ticks > 0 || !chunk ||
+                                       field<uint8_t>(chunk.get(), abi::chunk_state) != 11});
             }
-            // Release the approaching player's neighborhood before the next BDS tick.
-            // Generation needs a temporary six-chunk halo while the player travels.
+            const bool window_changed = windows != s.player_windows;
+            s.player_windows = std::move(windows);
+            if (moved || window_changed || (!s.player_windows.empty() && s.ticks % 10 == 0)) {
+                s.cleanup_requested = true;
+                s.cleanup_reason = moved ? "player_movement" : "player_retention";
+            }
+            // Keep load blocks active throughout movement. Lift only the new
+            // footprint (plus a bounded generation halo for unfinished chunks).
             {
                 std::lock_guard guard(s.policy_mutex);
-                s.optimizer_suspended = s.spawn_pending || s.grace_ticks > 0 || s.optimizer_loading;
-                for (auto it = s.optimizer_denied.begin(); moved && it != s.optimizer_denied.end();) {
-                    if (nearPlayer(*it, moved ? 6 : 0) || pinned(*it)) {
-                        s.restore_queue.push_back(*it);
+                s.player_recovery = std::any_of(s.player_windows.begin(), s.player_windows.end(),
+                                                   [](const auto& window) { return window.recovering; });
+                for (auto it = s.optimizer_denied.begin(); (moved || window_changed) && it != s.optimizer_denied.end();) {
+                    if (retainedForPlayer(*it) || pinned(*it)) {
+                        s.restore_queue.push_front(*it);
                         it = s.optimizer_denied.erase(it);
                     }
                     else {
@@ -771,7 +782,10 @@ struct Native::Impl {
                     }
                 }
             }
-            if (s.cleanup_requested && !s.optimizer_suspended && s.cleanup_queue.empty()) {
+            if (moved || window_changed) {
+                for (const auto& [dim, x, z] : s.player_centers) s.restore_queue.push_front({dim, x, z});
+            }
+            if (s.cleanup_requested && s.cleanup_queue.empty()) {
                 s.cleanup_requested = false;
                 ++s.cleanup_runs;
                 // Once no view covers a coordinate, retaining an unload rule
@@ -809,17 +823,17 @@ struct Native::Impl {
                     auto* dim = dimension(d->getName());
                     for (auto& chunk : d->getLoadedChunks()) {
                         Key key{dim, chunk->getX(), chunk->getZ()};
-                        if (!nearPlayer(key) && !pinned(key) && !protectedChunk(key) && !s.tickingRetained(key)) {
+                        if (!retainedForPlayer(key) && !pinned(key) && !protectedChunk(key) && !s.tickingRetained(key)) {
                             s.cleanup_queue.push_back(key);
                         }
                     }
                 }
             }
-            if (!s.optimizer_suspended) {
+            {
                 for (int n = 0; n < s.batch_size && !s.cleanup_queue.empty(); ++n) {
                     auto key = s.cleanup_queue.front();
                     s.cleanup_queue.pop_front();
-                    if (nearPlayer(key) || pinned(key) || protectedChunk(key) || s.tickingRetained(key)) {
+                    if (retainedForPlayer(key) || pinned(key) || protectedChunk(key) || s.tickingRetained(key)) {
                         ++s.cleanup_skipped;
                         continue;
                     }
@@ -902,7 +916,7 @@ struct Native::Impl {
         {
             std::lock_guard guard(state.policy_mutex);
             policy = state.denied;
-            if (state.optimizer_enabled && !state.compatibility_mode && !state.optimizer_suspended) {
+            if (state.optimizer_enabled && !state.compatibility_mode) {
                 policy.insert(state.optimizer_denied.begin(), state.optimizer_denied.end());
             }
         }
@@ -1111,6 +1125,7 @@ Json Native::status()
             {"radius_counts_center", true},
             {"pins", s.pins.size()},
             {"public_api", 1},
+            {"movement_policy", 1},
             {"api_tickets", s.tickets.entries().size()},
             {"api_protections", s.protections.ownedRegions().size()},
             {"pending_generation", s.generation_neighbors.size()},
@@ -1395,12 +1410,17 @@ Json Native::optimizer(const Json& request)
             s.retain_ticking_areas = retain_areas;
             s.retain_ticking_mobs = retain_mobs;
             s.ticking_regions.clear();
-            s.optimizer_suspended = false;
+            s.player_recovery = false;
+            s.player_windows.clear();
         }
         s.optimizer_loading = false;
         s.keep_radius = keep;
         s.optimizer_radius = radius;
         s.batch_size = batch;
+        if (enabled && !compatible) {
+            s.cleanup_requested = true;
+            s.cleanup_reason = "policy_changed";
+        }
         if (enabled) {
             s.grace_ticks = 100;
         }
@@ -1516,8 +1536,9 @@ Json Native::optimizer(const Json& request)
             {"chunks_marked", s.cleanup_marked},
             {"chunks_skipped", s.cleanup_skipped},
             {"last_reason", s.cleanup_reason},
-            {"paused_for_players", s.optimizer_enabled && !s.compatibility_mode &&
-                                       (s.spawn_pending || s.grace_ticks > 0 || s.optimizer_loading)},
+            {"paused_for_players", false},
+            {"recovering_players", s.optimizer_enabled && !s.compatibility_mode && s.player_recovery},
+            {"movement_policy", 1},
             {"waiting_for_player_chunks", s.optimizer_enabled && !s.compatibility_mode && s.optimizer_loading},
             {"grace_ticks", s.grace_ticks},
             {"player_centers", s.player_centers.size()},
@@ -1545,7 +1566,7 @@ Json Native::api(const Json& request)
     auto& s = impl_->state;
     const auto op = sdk::stringField(request, "op");
     if (op == "capabilities") {
-        return {{"public_api", 1}, {"version", "0.5.2"}, {"retention_policy", 2},
+        return {{"public_api", 1}, {"version", "0.5.3"}, {"retention_policy", 2}, {"movement_policy", 1},
                 {"bds", "1.26.71.1"}, {"endstone", "0.11.18"}, {"network_protocol", 2259},
                 {"radius_counts_center", true}, {"ticket_limit", ChunkTickets::limit},
                 {"max_duration_ticks", 72000}, {"generation_margin", 6},
