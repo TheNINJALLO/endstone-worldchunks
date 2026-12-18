@@ -146,6 +146,16 @@ class ApiTests(unittest.TestCase):
         self.reply = {"items": []}
         self.assertCode("protocol_error", self.client.tickets)
 
+    def test_prefetch_inspection_is_additive_and_typed(self):
+        payload = {"dimension": "Overworld", "x": 0, "z": 0, "resident": True, "ready": True,
+                   "state": 11, "api_tickets": 0, "denied": False, "optimizer_denied": False,
+                   "retained_by_ticking": False, "protected": False}
+        self.assertFalse(ChunkInfo.parse(payload).retained_by_prefetch)
+        payload["retained_by_prefetch"] = True
+        self.assertTrue(ChunkInfo.parse(payload).retained_by_prefetch)
+        payload["retained_by_prefetch"] = "true"
+        self.assertCode("protocol_error", lambda: ChunkInfo.parse(payload))
+
 
 if __name__ == "__main__":
     unittest.main()

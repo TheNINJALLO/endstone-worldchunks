@@ -56,7 +56,7 @@ class WorldChunksOptimizer : public endstone::Plugin {
     {
         auto* provider = getServer().getPluginManager().getPlugin("worldchunks");
         if (!provider || !provider->isEnabled()) {
-            throw std::runtime_error("Install WorldChunks 0.5.3 alongside the optimizer");
+            throw std::runtime_error("Install WorldChunks 0.5.4 alongside the optimizer");
         }
         // Endstone loads a shadow copy with RTLD_LOCAL. Resolve the API in that
         // already loaded module, without loading a second native adapter.
@@ -80,7 +80,7 @@ class WorldChunksOptimizer : public endstone::Plugin {
         dlclose(module);
 #endif
         if (!request_) {
-            throw std::runtime_error("WorldChunks is too old: install the bundled 0.5.3 native plugin");
+            throw std::runtime_error("WorldChunks is too old: install the bundled 0.5.4 native plugin");
         }
         const auto provider_status = call({{"op", "status"}});
         if (!provider_status.contains("compatibility_mode")) {
@@ -100,6 +100,9 @@ class WorldChunksOptimizer : public endstone::Plugin {
         if (provider_status.value("movement_policy", 0) != 1) {
             call({{"op", "disable"}});
             throw std::runtime_error("Update both WorldChunks native plugins: the core lacks bounded movement recovery");
+        }
+        if (provider_status.value("prefetch_policy", 0) != 1) {
+            throw std::runtime_error("WorldChunks native provider lacks predictive prefetch; install the matching core");
         }
     }
     Json readConfig()
@@ -137,6 +140,11 @@ class WorldChunksOptimizer : public endstone::Plugin {
                   {"simulation_radius", config.at("simulation_radius")},
                   {"retain_ticking_areas", config.at("retain_ticking_areas")},
                   {"retain_ticking_mobs", config.at("retain_ticking_mobs")},
+                  {"prefetch_enabled", config.at("prefetch_enabled")},
+                  {"prefetch_lookahead_seconds", config.at("prefetch_lookahead_seconds")},
+                  {"prefetch_max_distance", config.at("prefetch_max_distance")},
+                  {"prefetch_hold_seconds", config.at("prefetch_hold_seconds")},
+                  {"prefetch_load_budget", config.at("prefetch_load_budget")},
                   {"batch_size", config.at("batch_size")}});
         };
         // A rejected native layout or failed save must not persist half a change.
@@ -281,7 +289,9 @@ class WorldChunksOptimizer : public endstone::Plugin {
                     "compatibility_mode (true=Bedrock loading and simulation), keep_radius, "
                     "simulation_radius, retain_ticking_areas, retain_ticking_mobs, "
                     "cleanup_interval_seconds (0=off), tps_threshold (0=off), low_tps_seconds, "
-                    "tps_cooldown_seconds, batch_size.\nRadii count the center: 1=one chunk, 2=3x3, 3=5x5 (max 33). "
+                    "tps_cooldown_seconds, batch_size, prefetch_enabled, prefetch_lookahead_seconds, "
+                    "prefetch_max_distance, prefetch_hold_seconds, prefetch_load_budget.\n"
+                    "Radii count the center: 1=one chunk, 2=3x3, 3=5x5 (max 33). "
                     "Lowering keep_radius also lowers simulation when needed. Active ticking areas/mobs and pins "
                     "are retained by default. Walking keeps load blocks active; spawn recovery is bounded.");
                 return true;
@@ -367,7 +377,7 @@ class WorldChunksOptimizer : public endstone::Plugin {
         return true;
     }
 };
-ENDSTONE_PLUGIN("worldchunks_optimizer", "0.5.3", WorldChunksOptimizer)
+ENDSTONE_PLUGIN("worldchunks_optimizer", "0.5.4", WorldChunksOptimizer)
 {
     description = "Automatic player chunk radius and TPS-triggered cleanup for WorldChunks";
     depend = {"worldchunks"};

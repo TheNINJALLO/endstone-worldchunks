@@ -73,6 +73,7 @@ class ChunkInfo:
     optimizer_denied: bool
     retained_by_ticking: bool
     protected: bool
+    retained_by_prefetch: bool = False
 
     @classmethod
     def parse(cls, value):
@@ -85,9 +86,12 @@ class ChunkInfo:
                     raise TypeError(key)
             if not isinstance(value["dimension"], str) or value.get("state") is not None and type(value["state"]) is not int:
                 raise TypeError("dimension or state")
+            prefetched = value.get("retained_by_prefetch", False)
+            if type(prefetched) is not bool:
+                raise TypeError("retained_by_prefetch")
             return cls(value["dimension"], value["x"], value["z"], value["resident"], value["ready"],
                        value.get("state"), value["api_tickets"], value["denied"], value["optimizer_denied"],
-                       value["retained_by_ticking"], value["protected"])
+                       value["retained_by_ticking"], value["protected"], prefetched)
         except (KeyError, TypeError) as error:
             raise WorldChunksError("protocol_error", "Malformed chunk response") from error
 

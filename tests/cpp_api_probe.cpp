@@ -23,6 +23,7 @@ class CppApiProbe : public endstone::Plugin {
             };
             check(client.capabilities().at("public_api") == 1);
             check(client.retention().at("native").at("movement_policy") == 1);
+            check(client.capabilities().at("prefetch_policy") == 1);
             check(!client.retention().at("native").at("paused_for_players").get<bool>());
             client.releaseAll();
             auto first = client.acquireTicket("shared", "Overworld", 0, 0, 600);
@@ -38,6 +39,9 @@ class CppApiProbe : public endstone::Plugin {
             rejects("not_found", [&] { client.ticketInfo("scoped"); });
             check(!client.releaseTicket("scoped"));
             const auto config = client.retention().at("config");
+            check(!client.configureRetention({{"prefetch_enabled", false}}).at("config").at("prefetch_enabled").get<bool>());
+            rejects("invalid_request", [&] { client.configureRetention({{"prefetch_max_distance", 9}}); });
+            client.configureRetention({{"prefetch_enabled", config.at("prefetch_enabled")}});
             auto result = client.configureRetention({{"keep_radius", 1}, {"simulation_radius", 1}});
             check(result.at("native").at("player_keep_chunk_limit") == 1);
             result = client.configureRetention({{"keep_radius", 2}, {"simulation_radius", 2}});

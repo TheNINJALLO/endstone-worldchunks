@@ -7,11 +7,13 @@
 namespace worldchunks {
 inline nlohmann::json optimizerDefaults()
 {
-    return {{"schema", 2}, {"enabled", true}, {"compatibility_mode", true},
+    return {{"schema", 3}, {"enabled", true}, {"compatibility_mode", true},
             {"keep_radius", 2}, {"simulation_radius", 2},
             {"retain_ticking_areas", true}, {"retain_ticking_mobs", true},
             {"cleanup_interval_seconds", 30}, {"tps_threshold", 18.0},
-            {"low_tps_seconds", 5}, {"tps_cooldown_seconds", 30}, {"batch_size", 32}};
+            {"low_tps_seconds", 5}, {"tps_cooldown_seconds", 30}, {"batch_size", 32},
+            {"prefetch_enabled", true}, {"prefetch_lookahead_seconds", 2.0},
+            {"prefetch_max_distance", 4}, {"prefetch_hold_seconds", 1.0}, {"prefetch_load_budget", 4}};
 }
 
 inline void validateOptimizerConfig(const nlohmann::json& config)
@@ -36,7 +38,7 @@ inline void validateOptimizerConfig(const nlohmann::json& config)
                                      std::to_string(high));
         }
     };
-    range("schema", 2, 2);
+    range("schema", 3, 3);
     // 33 preserves the footprint of a legacy maximum-radius (32) setting.
     range("keep_radius", 1, 33);
     range("simulation_radius", 1, config.at("keep_radius").get<int>());
@@ -45,6 +47,10 @@ inline void validateOptimizerConfig(const nlohmann::json& config)
     range("low_tps_seconds", 1, 300);
     range("tps_cooldown_seconds", 1, 3600);
     range("batch_size", 1, 512);
+    range("prefetch_lookahead_seconds", 0.25, 5);
+    range("prefetch_max_distance", 1, 8);
+    range("prefetch_hold_seconds", 0.1, 5);
+    range("prefetch_load_budget", 1, 16);
 }
 
 inline nlohmann::json migrateOptimizerConfig(nlohmann::json config)
@@ -65,6 +71,22 @@ inline nlohmann::json migrateOptimizerConfig(nlohmann::json config)
         config["retain_ticking_areas"] = config.value("retain_ticking_areas", true);
         config["retain_ticking_mobs"] = config.value("retain_ticking_mobs", true);
         config["schema"] = 2;
+    }
+    if (config.is_object() && config.contains("schema") && config.at("schema").is_number_integer() &&
+        config.at("schema") == 2) {
+        // Schema 2 had no predictive loading settings. Reject malformed old
+        // files before applying defaults, preserving operator settings exactly.
+        auto expected = optimizerDefaults();
+        expected["schema"] = 2;
+        for (const auto* key : {"prefetch_enabled", "prefetch_lookahead_seconds", "prefetch_max_distance",
+                                "prefetch_hold_seconds", "prefetch_load_budget"}) expected.erase(key);
+        if (config.size() != expected.size()) throw std::runtime_error("Invalid schema-2 configuration");
+        for (const auto& [key, value] : expected.items()) {
+            if (!config.contains(key)) throw std::runtime_error("Missing schema-2 setting: " + key);
+        }
+        for (const auto* key : {"prefetch_enabled", "prefetch_lookahead_seconds", "prefetch_max_distance",
+                                "prefetch_hold_seconds", "prefetch_load_budget"}) config[key] = optimizerDefaults().at(key);
+        config["schema"] = 3;
     }
     validateOptimizerConfig(config);
     return config;
@@ -92,7 +114,9 @@ inline nlohmann::json optimizerPatch(nlohmann::json config, const nlohmann::json
     }
     for (const auto& [key, value] : changes.items()) {
         if (key != "enabled" && key != "compatibility_mode" && key != "keep_radius" &&
-            key != "simulation_radius" && key != "retain_ticking_areas" && key != "retain_ticking_mobs") {
+            key != "simulation_radius" && key != "retain_ticking_areas" && key != "retain_ticking_mobs" &&
+            key != "prefetch_enabled" && key != "prefetch_lookahead_seconds" && key != "prefetch_max_distance" &&
+            key != "prefetch_hold_seconds" && key != "prefetch_load_budget") {
             throw sdk::Error("invalid_request", "Unsupported retention setting: " + key);
         }
         config[key] = value;

@@ -1,3 +1,12 @@
+## 0.5.4 - Predictive flight and walking prefetch
+
+- Request a bounded corridor ahead of actual movement, with a safety margin for turns and diagonal crossings.
+- Hold predicted columns through short stops and release their native ownership after an editable expiry.
+- Share preload starts between players with a per-tick budget, an in-flight limit and a global 512-target ceiling; generation neighbors remain temporary.
+- Add five editable preload settings to commands and both developer clients, status diagnostics and optional `retained_by_prefetch` inspection.
+- Migrate schema-2 configuration to schema 3 without changing retained or simulated sizes. Compatibility mode and disabling prefetch release its ownership.
+- Document Bedrock client-side visual generation separately from authoritative server chunk residency.
+
 ## 0.5.3 - Bounded player movement recovery
 
 - Keep automatic loading blocks and view-reference eviction active during player recovery, preventing movement from restoring the entire vanilla render area.

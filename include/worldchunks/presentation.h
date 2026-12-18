@@ -106,6 +106,12 @@ inline void sendOptimizerResult(endstone::CommandSender& sender, const nlohmann:
     }
     sender.sendMessage("Cleanup interval: " + valueText(config.at("cleanup_interval_seconds")) +
                        "s | TPS threshold: " + valueText(config.at("tps_threshold")));
+    if (config.contains("prefetch_enabled")) {
+        sender.sendMessage("Movement prefetch active: " + valueText(native.value("prefetch_active", false)) +
+                           " | Lookahead: " + valueText(config.at("prefetch_lookahead_seconds")) +
+                           "s | Targets: " + valueText(native.value("prefetch_targets", 0)) +
+                           " | Loading: " + valueText(native.value("prefetch_pending", 0)));
+    }
     std::ostringstream tps;
     tps.setf(std::ios::fixed);
     tps.precision(2);

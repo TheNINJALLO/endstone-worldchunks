@@ -1,4 +1,4 @@
-# WorldChunks 0.5.3
+# WorldChunks 0.5.4
 
 Chunk control and automatic cleanup for **Endstone 0.11.18**, **BDS 1.26.71.1 /
 runtime 26.71**, protocol **2259**, and **CPython 3.14** on Linux and Windows x86-64.
@@ -10,7 +10,7 @@ independent `retain_ticking_areas` and `retain_ticking_mobs` settings. Pins and
 protection leases remain supported. Travel and generation can temporarily retain
 neighboring chunks.
 
-Download the matching platform assets from [v0.5.3](https://github.com/TheNINJALLO/endstone-worldchunks/releases/tag/v0.5.3).
+Download the matching platform assets from [v0.5.4](https://github.com/TheNINJALLO/endstone-worldchunks/releases/tag/v0.5.4).
 Install either the platform bundle wheel or both native plugins in `plugins/`
 while stopped, preserving configuration/data.
 Use Python 3.14 and `endstone==0.11.18`, then check `/wc status` and `/wco status`.
@@ -19,12 +19,15 @@ Linux binaries require glibc 2.31 or newer. Version 0.5.1 fixes the
 Aggressive cleanup remains opt-in.
 Version 0.5.2 activates both plugins after world initialization to prevent the
 early `PluginEnableEvent` thread errors; native hooks are still installed during load.
-Version 0.5.3 keeps automatic unload rules active during movement. Ordinary
-walking no longer restarts a global grace period, and unfinished player chunks
-receive a bounded generation neighborhood while unrelated cleanup continues.
+Version 0.5.4 adds predictive loading based on actual horizontal movement, covering
+walking, creative flight and gliding. Editable lookahead, distance, expiry and load
+budgets bound the extra work. Moving players temporarily retain a preload buffer;
+after stopping it expires back to the configured retained footprint. The 0.5.3
+movement rules remain active outside retained and preloading regions.
 
-Schema-1 settings migrate once to schema 2, increasing positive radius values by
-one to preserve their previous footprint. Keep a configuration backup for
+Schema-1 settings preserve their old footprint by increasing positive radii once.
+Schema-2 settings gain the preload defaults without changing their radii; saved
+optimizer configuration is now schema 3. Keep a configuration backup for
 downgrades. Compatibility mode remains enabled by default and leaves loading and
 simulation to Bedrock. To enable cleanup with occupied-chunk retention:
 

@@ -32,6 +32,10 @@ class Probe:
         c = self.client
         self.config = c.retention()["config"]
         self.check(c.retention()["native"]["movement_policy"] == 1, "bounded movement recovery available")
+        self.check(c.capabilities()["prefetch_policy"] == 1, "predictive flight prefetch available")
+        self.check(c.configure_retention(prefetch_enabled=False)["config"]["prefetch_enabled"] is False, "Python API controls preloading")
+        self.rejects("invalid_request", lambda: c.configure_retention(prefetch_max_distance=9))
+        c.configure_retention(prefetch_enabled=self.config["prefetch_enabled"])
         self.check(c.retention()["native"]["paused_for_players"] is False, "recovery does not globally suspend cleanup")
         c.release_all()
         self.check(c.capabilities()["network_protocol"] == 2259, "matching API/protocol")

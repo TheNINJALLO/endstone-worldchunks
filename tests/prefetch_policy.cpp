@@ -1,0 +1,42 @@
+#include "worldchunks/prefetch_policy.h"
+#include <iostream>
+#include <limits>
+#include <stdexcept>
+
+int main()
+{
+    int count = 0;
+    auto check = [&](bool ok, const char* message) {
+        if (!ok) throw std::runtime_error(message);
+        ++count;
+    };
+    using worldchunks::prefetchPath;
+    check(prefetchPath(8, 8, 0, 0, 1, 2, 4).empty(), "standing still requests no columns");
+    auto walk = prefetchPath(8, 8, 4, 0, 1, 2, 4);
+    auto flight = prefetchPath(8, 8, 48, 0, 1, 2, 4);
+    check(walk.size() < flight.size(), "fast flight gets more lead than walking");
+    check(std::find(walk.begin(), walk.end(), std::pair{1, 0}) != walk.end(), "next walking chunk is prepared");
+    check(flight.front() == std::pair{1, 0}, "forward neighbor wins equal-distance priority");
+    check(std::find(flight.begin(), flight.end(), std::pair{4, 0}) != flight.end(), "flight preloads before crossing several chunks");
+    const auto extreme = prefetchPath(8, 8, 1e8, 0, 1, 5, 8);
+    check(extreme.size() <= 64, "extreme speed remains bounded");
+    check(std::all_of(extreme.begin(), extreme.end(), [](auto key) { return key.first <= 9; }), "lookahead distance is capped");
+    for (double x : {-16.1, -0.1, 0.1, 15.9}) for (double z : {-16.1, -0.1, 0.1, 15.9}) {
+        const auto path = prefetchPath(x, z, -32, -32, 2, 2, 4);
+        const int cx = static_cast<int>(std::floor(x / 16)), cz = static_cast<int>(std::floor(z / 16));
+        check(!path.empty(), "negative diagonal flight produces a path");
+        check(std::none_of(path.begin(), path.end(), [&](auto key) {
+            return worldchunks::insideRetention(key.first, key.second, cx, cz, 2);
+        }), "existing retained square is not duplicated");
+    }
+    const auto changed = prefetchPath(8, 8, -48, 0, 1, 2, 4);
+    check(std::find(changed.begin(), changed.end(), std::pair{4, 0}) == changed.end(), "turning does not keep predicting the old direction");
+    check(prefetchPath(8, 8, 48, 0, 33, 2, 4).empty(), "large existing retention needs no extra buffer");
+    check(prefetchPath(8, 8, std::numeric_limits<double>::quiet_NaN(), 0, 1, 2, 4).empty(), "nonfinite motion rejected");
+    check(prefetchPath(std::numeric_limits<double>::infinity(), 8, 48, 0, 1, 2, 4).empty(), "nonfinite positions rejected");
+    auto border = prefetchPath(29999970, -29999970, 48, -48, 1, 2, 4);
+    check(std::all_of(border.begin(), border.end(), [](auto key) {
+        return std::abs(key.first) <= 1874999 && std::abs(key.second) <= 1874999;
+    }), "preload requests stay within the world border");
+    std::cout << "PASS " << count << " prefetch policy checks\n";
+}

@@ -1,12 +1,19 @@
 # Developer API 1
 
-WorldChunks 0.5.3 provides Python and C++ clients for the same native chunk
+WorldChunks 0.5.4 provides Python and C++ clients for the same native chunk
 loader used by `/wc`. It targets Endstone 0.11.18 / BDS 1.26.71.1 exactly.
 Declare `worldchunks` as a plugin dependency; retention configuration additionally
 requires `worldchunks_optimizer`.
 
+Predictive movement loading is configurable through either client's existing
+retention call. For example, Python
+`chunks.configure_retention(prefetch_enabled=True, prefetch_lookahead_seconds=2.0, prefetch_max_distance=4)`
+and C++ `chunks.configureRetention({{"prefetch_enabled", true}, {"prefetch_max_distance", 4}})`
+apply the same validated settings. `capabilities` advertises `prefetch_policy: 1`;
+inspection adds `retained_by_prefetch` without changing ownership of plugin tickets.
+
 The platform bundle wheel includes `endstone_worldchunks`. For a server using
-the two raw native plugins, install `endstone_worldchunks_api-0.5.3-py3-none-any.whl`
+the two raw native plugins, install `endstone_worldchunks_api-0.5.4-py3-none-any.whl`
 into the server's Python environment with pip. The standalone SDK has no plugin
 entry point. Choose the bundle's Python module or the standalone SDK according
 to your installation. C++ headers are in each platform ZIP under `include/`.

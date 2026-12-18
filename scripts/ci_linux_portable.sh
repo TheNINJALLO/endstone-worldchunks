@@ -31,6 +31,6 @@ python scripts/check_linux_abi.py build/endstone_worldchunks.so build/endstone_w
 python scripts/build_wheel.py linux_x86_64
 python scripts/build_wheel.py sdk
 python tests/qualify_runtime.py --build-dir build \
-  --wheel dist/endstone_worldchunks_bundle-0.5.3-py3-none-linux_x86_64.whl \
-  --sdk-wheel dist/endstone_worldchunks_api-0.5.3-py3-none-any.whl \
+  --wheel dist/endstone_worldchunks_bundle-0.5.4-py3-none-linux_x86_64.whl \
+  --sdk-wheel dist/endstone_worldchunks_api-0.5.4-py3-none-any.whl \
   --server "$lab" --output "$proof/qualification-glibc231.json"
