@@ -217,6 +217,8 @@ struct State {
     int prefetch_distance{4}, prefetch_budget{4};
     struct Motion { void* dimension; double x, z, time; };
     std::map<void*, Motion> motion;
+    struct InputMotion { void* dimension; double vx, vz, time; };
+    std::map<void*, InputMotion> input_motion;
     std::map<Key, double> prefetch_expiry;
     std::map<Key, Shared> prefetch_pins;
     uint64_t prefetch_started{}, prefetch_capacity_skips{};
@@ -602,6 +604,7 @@ struct Native::Impl {
         for (const auto& [key, expires] : state.prefetch_expiry) releasePrefetch(key);
         state.prefetch_expiry.clear();
         state.motion.clear();
+        state.input_motion.clear();
     }
     void updatePrefetch()
     {
@@ -619,6 +622,7 @@ struct Native::Impl {
             const auto location = p->getLocation();
             auto* dim = dimension(p->getDimension().getName());
             const double x = location.getX(), z = location.getZ();
+            double vx = 0, vz = 0;
             const auto previous = s.motion.find(id);
             if (previous != s.motion.end() && previous->second.dimension == dim) {
                 const double dt = now - previous->second.time;
@@ -626,18 +630,26 @@ struct Native::Impl {
                 // Teleports are not flight. Never generate a corridor across a
                 // dimension transfer, long scheduler stall, or position jump.
                 if (dt >= 0.005 && dt <= 0.5 && std::hypot(dx, dz) <= 16.0) {
-                    std::vector<Key> plan;
-                    for (auto [cx, cz] : prefetchPath(x, z, dx / dt, dz / dt, s.keep_radius,
-                                                     s.prefetch_lookahead, s.prefetch_distance)) {
-                        std::lock_guard guard(s.policy_mutex);
-                        if (!s.denied.contains({dim, cx, cz})) plan.emplace_back(dim, cx, cz);
-                    }
-                    plans.push_back(std::move(plan));
+                    vx = dx / dt;
+                    vz = dz / dt;
                 }
             }
+            const auto intent = s.input_motion.find(id);
+            if (std::hypot(vx, vz) < 0.05 && intent != s.input_motion.end() &&
+                intent->second.dimension == dim && now - intent->second.time <= 0.25) {
+                vx = intent->second.vx;
+                vz = intent->second.vz;
+            }
+            std::vector<Key> plan;
+            for (auto [cx, cz] : prefetchPath(x, z, vx, vz, s.keep_radius, s.prefetch_lookahead, s.prefetch_distance)) {
+                std::lock_guard guard(s.policy_mutex);
+                if (!s.denied.contains({dim, cx, cz})) plan.emplace_back(dim, cx, cz);
+            }
+            plans.push_back(std::move(plan));
             s.motion.insert_or_assign(id, State::Motion{dim, x, z, now});
         }
         std::erase_if(s.motion, [&](const auto& entry) { return !online.contains(entry.first); });
+        std::erase_if(s.input_motion, [&](const auto& entry) { return !online.contains(entry.first); });
         for (auto it = s.prefetch_expiry.begin(); it != s.prefetch_expiry.end();) {
             if (it->second <= now) {
                 releasePrefetch(it->first);
@@ -1184,6 +1196,7 @@ void Native::stop()
         s.prefetch_pins.clear();
         s.prefetch_expiry.clear();
         s.motion.clear();
+        s.input_motion.clear();
         s.protections = ChunkProtections{};
         s.generation_neighbors.clear();
         // Releasing the final owner queues disposal on the Dimension collector.
@@ -1508,6 +1521,25 @@ void Native::left(endstone::Player& player)
     impl_->requireMain();
     impl_->state.joined_players.erase(impl_->player(&player));
     impl_->state.motion.erase(impl_->player(&player));
+    impl_->state.input_motion.erase(impl_->player(&player));
+}
+void Native::observeInput(endstone::Player& player, std::string_view payload)
+{
+    impl_->requireMain();
+    auto& s = impl_->state;
+    if (!s.optimizer_enabled || s.compatibility_mode || !s.prefetch_enabled || !player.isValid()) return;
+    const auto direction = movementDirection(payload);
+    if (!direction) return;
+    auto* id = impl_->player(&player);
+    if (!s.joined_players.contains(id)) return;
+    if (std::hypot(direction->first, direction->second) < 0.01) {
+        s.input_motion.erase(id);
+        return;
+    }
+    const double speed = player.isFlying() ? std::abs(player.getFlySpeed()) * 200.0 : std::abs(player.getWalkSpeed()) * 40.0;
+    const double now = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+    s.input_motion.insert_or_assign(id, State::InputMotion{impl_->dimension(player.getDimension().getName()),
+                                                        direction->first * speed, direction->second * speed, now});
 }
 void Native::spawnGrace()
 {
@@ -1716,6 +1748,7 @@ Json Native::optimizer(const Json& request)
             {"prefetch_enabled", s.prefetch_enabled},
             {"prefetch_active", s.optimizer_enabled && !s.compatibility_mode && s.prefetch_enabled},
             {"prefetch_targets", s.prefetch_expiry.size()},
+            {"prefetch_input_players", s.input_motion.size()},
             {"prefetch_loaded", s.prefetch_pins.size()},
             {"prefetch_pending", std::count_if(s.prefetch_pins.begin(), s.prefetch_pins.end(), [](const auto& entry) {
                 return field<uint8_t>(entry.second.get(), abi::chunk_state) != 11;

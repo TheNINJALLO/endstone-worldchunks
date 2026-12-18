@@ -1,6 +1,7 @@
 ## 0.5.4 - Predictive flight and walking prefetch
 
 - Request a bounded corridor ahead of actual movement, with a safety margin for turns and diagonal crossings.
+- Use short-lived movement intent to recover players already stopped at an unloaded boundary, with validated protocol-2259 input and server-thread ownership.
 - Hold predicted columns through short stops and release their native ownership after an editable expiry.
 - Share preload starts between players with a per-tick budget, an in-flight limit and a global 512-target ceiling; generation neighbors remain temporary.
 - Add five editable preload settings to commands and both developer clients, status diagnostics and optional `retained_by_prefetch` inspection.

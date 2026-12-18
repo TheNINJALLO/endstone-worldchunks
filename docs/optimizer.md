@@ -108,7 +108,7 @@ The companion communicates through a versioned C ABI with JSON strings owned by 
 
 ## Walking and flight
 
-Prediction follows measured horizontal motion, including creative flight, gliding and riding; camera rotation alone does not start loading. Faster movement extends the lead up to `prefetch_max_distance`. A narrow safety corridor covers diagonal crossings and turns. Stops/turns stop renewing old targets; their native ownership expires after `prefetch_hold_seconds`. When idle, the server returns to the configured retention footprint.
+Prediction follows measured horizontal motion, including creative flight, gliding and riding. Recent movement input also starts loading when an unloaded edge has already stopped the player; camera rotation alone does not. Faster movement extends the lead up to `prefetch_max_distance`. A narrow safety corridor covers diagonal crossings and turns. Stops/turns stop renewing old targets; their native ownership expires after `prefetch_hold_seconds`. When idle, the server returns to the configured retention footprint.
 
 ```text
 /wco set prefetch_enabled true

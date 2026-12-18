@@ -2,11 +2,32 @@
 #include "worldchunks/optimizer_policy.h"
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 #include <set>
+#include <string_view>
 #include <utility>
 #include <vector>
 
 namespace worldchunks {
+// Protocol 2259 PlayerAuthInput: pitch/yaw, position, then the two movement
+// floats. Endstone supplies the payload without its packet header.
+inline std::optional<std::pair<double, double>> movementDirection(std::string_view payload)
+{
+    if (payload.size() < 28) return std::nullopt;
+    float yaw, strafe, forward;
+    std::memcpy(&yaw, payload.data() + 4, 4);
+    std::memcpy(&strafe, payload.data() + 20, 4);
+    std::memcpy(&forward, payload.data() + 24, 4);
+    if (!std::isfinite(yaw) || !std::isfinite(strafe) || !std::isfinite(forward) ||
+        std::abs(strafe) > 1.1F || std::abs(forward) > 1.1F) return std::nullopt;
+    const double length = std::hypot(strafe, forward);
+    if (length < 0.01) return std::pair{0.0, 0.0};
+    const double angle = std::remainder(static_cast<double>(yaw), 360.0) * (3.14159265358979323846 / 180.0);
+    const double scale = std::max(1.0, length);
+    return std::pair{(strafe * std::cos(angle) - forward * std::sin(angle)) / scale,
+                     (forward * std::cos(angle) + strafe * std::sin(angle)) / scale};
+}
+
 // Ordered columns along actual horizontal motion. A one-column safety margin
 // covers turns/corners; no prediction is made from the player's camera alone.
 inline std::vector<std::pair<int, int>> prefetchPath(double x, double z, double vx, double vz,
