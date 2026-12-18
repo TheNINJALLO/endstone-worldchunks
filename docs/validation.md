@@ -1,3 +1,19 @@
+# WorldChunks 0.5.4 / predictive prefetch
+
+`prefetch_policy.cpp` checks stationary behavior, walking versus fast-flight
+lookahead, nearby priority, diagonal negative-coordinate crossings, turns,
+world borders, invalid inputs and distance/target ceilings. Configuration tests
+check schema-2 migration without radius changes and validate preload limits.
+Native C++ and Python probes require prefetch policy 1 and exercise configuration
+and invalid-range rejection through both SDKs. The release gate requires these
+probes alongside all existing native, lifecycle, retention and restart checks.
+
+The native CI qualification remains headless; it does not by itself demonstrate
+smooth client flight or long-distance visual rendering. Connected tests must
+check actual player movement/flying state, destination readiness before entry,
+bounded load counts, turn/stop expiry, manual denies and owner preservation.
+Client-side visual generation must be distinguished from server residency.
+
 # WorldChunks 0.5.3 / bounded movement windows
 
 The policy suite replays a 9,025-coordinate view while moving its retained

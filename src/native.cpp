@@ -1,6 +1,7 @@
 #include "worldchunks/native.h"
 #include "worldchunks/abi.h"
 #include "worldchunks/optimizer_policy.h"
+#include "worldchunks/prefetch_policy.h"
 #include "worldchunks/protection.h"
 #include "worldchunks/ticking_retention.h"
 #include "worldchunks/tickets.h"
@@ -22,6 +23,7 @@
 #include <algorithm>
 #include <array>
 #include <atomic>
+#include <chrono>
 #include <cmath>
 #include <cstddef>
 #include <cstring>
@@ -210,6 +212,16 @@ struct State {
     std::map<Key, Shared> pins;
     ChunkTickets tickets;
     std::map<Key, Shared> ticket_pins;
+    bool prefetch_enabled{};
+    double prefetch_lookahead{2.0}, prefetch_hold{1.0};
+    int prefetch_distance{4}, prefetch_budget{4};
+    struct Motion { void* dimension; MotionFilter filter; };
+    std::map<void*, Motion> motion;
+    struct InputMotion { void* dimension; double vx, vz, time; };
+    std::map<void*, InputMotion> input_motion;
+    std::map<Key, double> prefetch_expiry;
+    std::map<Key, Shared> prefetch_pins;
+    uint64_t prefetch_started{}, prefetch_capacity_skips{};
     std::map<Key, std::map<Key, Shared>> generation_neighbors;
     std::atomic<uint64_t> blocked{}, released{}, constructors{};
 #ifdef _WIN32
@@ -539,7 +551,7 @@ struct Native::Impl {
     }
     bool pinned(const Key& key)
     {
-        if (state.pins.contains(key) || state.ticket_pins.contains(key)) {
+        if (state.pins.contains(key) || state.ticket_pins.contains(key) || state.prefetch_pins.contains(key)) {
             return true;
         }
         for (const auto& [center, neighbors] : state.generation_neighbors) {
@@ -577,8 +589,111 @@ struct Native::Impl {
         }
         const Key key{reinterpret_cast<void*>(ticket.dimension), ticket.x, ticket.z};
         state.ticket_pins.erase(key);
-        if (!state.pins.contains(key)) {
+        if (!state.pins.contains(key) && !state.prefetch_pins.contains(key)) {
             state.generation_neighbors.erase(key);
+        }
+    }
+    void releasePrefetch(const Key& key)
+    {
+        state.prefetch_pins.erase(key);
+        if (!state.pins.contains(key) && !state.ticket_pins.contains(key)) state.generation_neighbors.erase(key);
+        if (state.optimizer_enabled && !state.compatibility_mode) state.cleanup_requested = true;
+    }
+    void clearPrefetch()
+    {
+        for (const auto& [key, expires] : state.prefetch_expiry) releasePrefetch(key);
+        state.prefetch_expiry.clear();
+        state.motion.clear();
+        state.input_motion.clear();
+    }
+    void updatePrefetch()
+    {
+        auto& s = state;
+        if (!s.optimizer_enabled || s.compatibility_mode || !s.prefetch_enabled || server.getOnlinePlayers().empty()) {
+            clearPrefetch();
+            return;
+        }
+        const double now = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+        std::set<void*> online;
+        std::vector<std::vector<Key>> plans;
+        for (auto* p : server.getOnlinePlayers()) {
+            auto* id = player(p);
+            online.insert(id);
+            const auto location = p->getLocation();
+            auto* dim = dimension(p->getDimension().getName());
+            const double x = location.getX(), z = location.getZ();
+            auto [sample, inserted] = s.motion.try_emplace(id, State::Motion{dim, {}});
+            if (sample->second.dimension != dim) sample->second = {dim, {}};
+            auto [vx, vz] = sample->second.filter.update(x, z, now);
+            const auto intent = s.input_motion.find(id);
+            if (std::hypot(vx, vz) < 0.05 && intent != s.input_motion.end() &&
+                intent->second.dimension == dim && now - intent->second.time <= 0.25) {
+                vx = intent->second.vx;
+                vz = intent->second.vz;
+            }
+            std::vector<Key> plan;
+            for (auto [cx, cz] : prefetchPath(x, z, vx, vz, s.keep_radius, s.prefetch_lookahead, s.prefetch_distance)) {
+                std::lock_guard guard(s.policy_mutex);
+                if (!s.denied.contains({dim, cx, cz})) plan.emplace_back(dim, cx, cz);
+            }
+            plans.push_back(std::move(plan));
+        }
+        std::erase_if(s.motion, [&](const auto& entry) { return !online.contains(entry.first); });
+        std::erase_if(s.input_motion, [&](const auto& entry) { return !online.contains(entry.first); });
+        for (auto it = s.prefetch_expiry.begin(); it != s.prefetch_expiry.end();) {
+            if (it->second <= now) {
+                releasePrefetch(it->first);
+                it = s.prefetch_expiry.erase(it);
+            }
+            else ++it;
+        }
+        std::vector<Key> order;
+        std::set<Key> seen;
+        // Round robin between players so a fast flier cannot take every slot.
+        for (size_t depth = 0; depth < 64; ++depth) for (const auto& plan : plans) {
+            if (depth >= plan.size() || !seen.insert(plan[depth]).second) continue;
+            const auto& key = plan[depth];
+            if (s.prefetch_expiry.contains(key) || s.prefetch_expiry.size() < 512) {
+                s.prefetch_expiry[key] = now + s.prefetch_hold;
+                order.push_back(key);
+            }
+            else ++s.prefetch_capacity_skips;
+        }
+        // Keep recently requested columns alive across short stops and turns.
+        for (const auto& [key, expires] : s.prefetch_expiry) if (seen.insert(key).second) order.push_back(key);
+        int pending = 0;
+        for (const auto& [key, chunk] : s.prefetch_pins) pending += field<uint8_t>(chunk.get(), abi::chunk_state) != 11;
+        int budget = s.prefetch_budget;
+        const int pending_limit = std::min(32, s.prefetch_budget * 2);
+        for (const auto& key : order) {
+            if (budget == 0) break;
+            if (s.prefetch_pins.contains(key)) continue;
+            const auto& [dim, x, z] = key;
+            auto chunk = existing(dim, {x, z});
+            const bool ready = chunk && field<uint8_t>(chunk.get(), abi::chunk_state) == 11;
+            if (!ready && pending >= pending_limit) continue;
+            const bool had_generation = s.generation_neighbors.contains(key);
+            if (ready) {
+                liftAutomatic(dim, x, z, x, z, 0);
+            }
+            else {
+                s.generation_neighbors.try_emplace(key);
+                liftAutomatic(dim, x, z, x, z);
+                auto* src = source(dim);
+                chunk = callLoad(slot<Load>(src, abi::load_slot), src, {x, z}, 1, false);
+            }
+            --budget;
+            if (!chunk) {
+                if (!had_generation) s.generation_neighbors.erase(key);
+                continue;
+            }
+            s.prefetch_pins[key] = std::move(chunk);
+            ++s.prefetch_started;
+            if (field<uint8_t>(s.prefetch_pins.at(key).get(), abi::chunk_state) != 11) {
+                ++pending;
+            }
+            else if (!had_generation) s.generation_neighbors.erase(key);
+            s.restore_queue.push_front(key);
         }
     }
     Json ticketState(const std::string& owner, const std::string& id)
@@ -887,8 +1002,10 @@ struct Native::Impl {
             const auto& key = it->first;
             auto manual = state.pins.find(key);
             auto ticket = state.ticket_pins.find(key);
+            auto prefetch = state.prefetch_pins.find(key);
             auto* pin = manual != state.pins.end() ? &manual->second
-                                                 : ticket != state.ticket_pins.end() ? &ticket->second : nullptr;
+                       : ticket != state.ticket_pins.end() ? &ticket->second
+                       : prefetch != state.prefetch_pins.end() ? &prefetch->second : nullptr;
             if (!pin || field<uint8_t>(pin->get(), abi::chunk_state) == 11) {
                 it = state.generation_neighbors.erase(it);
                 continue;
@@ -916,7 +1033,8 @@ struct Native::Impl {
             auto chunk = callLoad(slot<Load>(src, abi::load_slot), src, {x, z}, 1, false);
             if (chunk) {
                 if (manual != state.pins.end()) manual->second = chunk;
-                if (ticket != state.ticket_pins.end()) ticket->second = std::move(chunk);
+                if (ticket != state.ticket_pins.end()) ticket->second = chunk;
+                if (prefetch != state.prefetch_pins.end()) prefetch->second = std::move(chunk);
             }
             ++it;
         }
@@ -1065,6 +1183,10 @@ void Native::stop()
         s.pins.clear();
         s.tickets.clear();
         s.ticket_pins.clear();
+        s.prefetch_pins.clear();
+        s.prefetch_expiry.clear();
+        s.motion.clear();
+        s.input_motion.clear();
         s.protections = ChunkProtections{};
         s.generation_neighbors.clear();
         // Releasing the final owner queues disposal on the Dimension collector.
@@ -1116,6 +1238,7 @@ void Native::tick()
         --impl_->state.grace_ticks;
     }
     impl_->applyRadius();
+    impl_->updatePrefetch();
     impl_->updateOptimizer();
     impl_->applyRadius();
     impl_->advancePins();
@@ -1142,6 +1265,8 @@ Json Native::status()
             {"pins", s.pins.size()},
             {"public_api", 1},
             {"movement_policy", 1},
+            {"prefetch_policy", 1},
+            {"prefetch_loaded", s.prefetch_pins.size()},
             {"api_tickets", s.tickets.entries().size()},
             {"api_protections", s.protections.ownedRegions().size()},
             {"pending_generation", s.generation_neighbors.size()},
@@ -1170,6 +1295,7 @@ Json Native::inspect(const std::string& name, int x, int z)
                    {"z", z},
                    {"denied", denied},
                    {"resident", bool(chunk)},
+                   {"retained_by_prefetch", impl_->state.prefetch_pins.contains({dim, x, z})},
                    {"api_tickets", impl_->state.tickets.count(reinterpret_cast<uintptr_t>(dim), x, z)},
                    {"ready", chunk && field<uint8_t>(chunk.get(), abi::chunk_state) == 11},
                    {"optimizer_denied", optimized},
@@ -1190,6 +1316,8 @@ Json Native::deny(const std::string& name, int x, int z)
     impl_->state.pins.erase(key);
     impl_->state.tickets.releaseChunk(reinterpret_cast<uintptr_t>(dim), x, z);
     impl_->state.ticket_pins.erase(key);
+    impl_->state.prefetch_expiry.erase(key);
+    impl_->state.prefetch_pins.erase(key);
     impl_->state.generation_neighbors.erase(key);
     for (auto& [center, neighbors] : impl_->state.generation_neighbors) {
         neighbors.erase(key);
@@ -1250,7 +1378,7 @@ Json Native::unpin(const std::string& name, int x, int z)
     impl_->requireMain();
     auto* dim = impl_->dimension(name);
     impl_->state.pins.erase({dim, x, z});
-    if (!impl_->state.ticket_pins.contains({dim, x, z})) {
+    if (!impl_->state.ticket_pins.contains({dim, x, z}) && !impl_->state.prefetch_pins.contains({dim, x, z})) {
         impl_->state.generation_neighbors.erase({dim, x, z});
     }
     return inspect(name, x, z);
@@ -1313,6 +1441,7 @@ Json Native::players()
                                     field<int>(view, abi::z2)};
         }
 #endif
+        entry["flying"] = p->isFlying();
         result.push_back(std::move(entry));
     }
     return result;
@@ -1366,7 +1495,9 @@ Json Native::reset()
         impl_->restoreViews(dim, {x, z});
     }
     s.pins.clear();
-    std::erase_if(s.generation_neighbors, [&](const auto& entry) { return !s.ticket_pins.contains(entry.first); });
+    std::erase_if(s.generation_neighbors, [&](const auto& entry) {
+        return !s.ticket_pins.contains(entry.first) && !s.prefetch_pins.contains(entry.first);
+    });
     return policy();
 }
 void Native::joined(endstone::Player& player)
@@ -1379,11 +1510,32 @@ void Native::left(endstone::Player& player)
 {
     impl_->requireMain();
     impl_->state.joined_players.erase(impl_->player(&player));
+    impl_->state.motion.erase(impl_->player(&player));
+    impl_->state.input_motion.erase(impl_->player(&player));
+}
+void Native::observeInput(endstone::Player& player, std::string_view payload)
+{
+    impl_->requireMain();
+    auto& s = impl_->state;
+    if (!s.optimizer_enabled || s.compatibility_mode || !s.prefetch_enabled || !player.isValid()) return;
+    const auto direction = movementDirection(payload);
+    if (!direction) return;
+    auto* id = impl_->player(&player);
+    if (!s.joined_players.contains(id)) return;
+    if (std::hypot(direction->first, direction->second) < 0.01) {
+        s.input_motion.erase(id);
+        return;
+    }
+    const double speed = player.isFlying() ? std::abs(player.getFlySpeed()) * 200.0 : std::abs(player.getWalkSpeed()) * 40.0;
+    const double now = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+    s.input_motion.insert_or_assign(id, State::InputMotion{impl_->dimension(player.getDimension().getName()),
+                                                        direction->first * speed, direction->second * speed, now});
 }
 void Native::spawnGrace()
 {
     impl_->requireMain();
     impl_->state.grace_ticks = 100;
+    impl_->clearPrefetch();
     impl_->applyRadius();
 }
 Json Native::optimizer(const Json& request)
@@ -1417,6 +1569,17 @@ Json Native::optimizer(const Json& request)
         const int batch = batch_value.get<int>();
         const bool retain_areas = request.value("retain_ticking_areas", true);
         const bool retain_mobs = request.value("retain_ticking_mobs", true);
+        const bool prefetch_enabled = request.value("prefetch_enabled", false);
+        const double lookahead = request.value("prefetch_lookahead_seconds", 2.0);
+        const double hold = request.value("prefetch_hold_seconds", 1.0);
+        const auto distance_value = request.value("prefetch_max_distance", Json(4));
+        const auto budget_value = request.value("prefetch_load_budget", Json(4));
+        if (!std::isfinite(lookahead) || lookahead < 0.25 || lookahead > 5 ||
+            !std::isfinite(hold) || hold < 0.1 || hold > 5 ||
+            !distance_value.is_number_integer() || distance_value < 1 || distance_value > 8 ||
+            !budget_value.is_number_integer() || budget_value < 1 || budget_value > 16) {
+            throw std::runtime_error("Invalid predictive prefetch settings");
+        }
         impl_->captureOffsets();
         const bool was_active = s.optimizer_enabled && !s.compatibility_mode;
         const bool stays_active = enabled && !compatible;
@@ -1442,6 +1605,12 @@ Json Native::optimizer(const Json& request)
         s.keep_radius = keep;
         s.optimizer_radius = radius;
         s.batch_size = batch;
+        s.prefetch_enabled = prefetch_enabled;
+        s.prefetch_lookahead = lookahead;
+        s.prefetch_hold = hold;
+        s.prefetch_distance = distance_value.get<int>();
+        s.prefetch_budget = budget_value.get<int>();
+        impl_->clearPrefetch();
         if (enabled && !compatible) {
             s.cleanup_requested = true;
             s.cleanup_reason = "policy_changed";
@@ -1458,6 +1627,7 @@ Json Native::optimizer(const Json& request)
             s.ticking_regions.clear();
         }
         impl_->clearOptimizerRules();
+        impl_->clearPrefetch();
         impl_->applyRadius();
     }
     else if (op == "cleanup") {
@@ -1564,6 +1734,19 @@ Json Native::optimizer(const Json& request)
             {"paused_for_players", false},
             {"recovering_players", s.optimizer_enabled && !s.compatibility_mode && s.player_recovery},
             {"movement_policy", 1},
+            {"prefetch_policy", 1},
+            {"prefetch_enabled", s.prefetch_enabled},
+            {"prefetch_active", s.optimizer_enabled && !s.compatibility_mode && s.prefetch_enabled},
+            {"prefetch_targets", s.prefetch_expiry.size()},
+            {"prefetch_input_players", s.input_motion.size()},
+            {"prefetch_loaded", s.prefetch_pins.size()},
+            {"prefetch_pending", std::count_if(s.prefetch_pins.begin(), s.prefetch_pins.end(), [](const auto& entry) {
+                return field<uint8_t>(entry.second.get(), abi::chunk_state) != 11;
+            })},
+            {"prefetch_queued", s.prefetch_expiry.size() - s.prefetch_pins.size()},
+            {"prefetch_limit", 512},
+            {"prefetch_started", s.prefetch_started},
+            {"prefetch_capacity_skips", s.prefetch_capacity_skips},
             {"waiting_for_player_chunks", s.optimizer_enabled && !s.compatibility_mode && s.optimizer_loading},
             {"grace_ticks", s.grace_ticks},
             {"player_centers", s.player_centers.size()},
@@ -1591,7 +1774,7 @@ Json Native::api(const Json& request)
     auto& s = impl_->state;
     const auto op = sdk::stringField(request, "op");
     if (op == "capabilities") {
-        return {{"public_api", 1}, {"version", "0.5.3"}, {"retention_policy", 2}, {"movement_policy", 1},
+        return {{"public_api", 1}, {"version", "0.5.4"}, {"retention_policy", 2}, {"movement_policy", 1}, {"prefetch_policy", 1},
                 {"bds", "1.26.71.1"}, {"endstone", "0.11.18"}, {"network_protocol", 2259},
                 {"radius_counts_center", true}, {"ticket_limit", ChunkTickets::limit},
                 {"max_duration_ticks", 72000}, {"generation_margin", 6},

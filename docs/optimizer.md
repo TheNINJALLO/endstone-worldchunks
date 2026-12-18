@@ -46,7 +46,7 @@ Default saved configuration at `plugins/worldchunks_optimizer/config.json`:
 
 ```json
 {
-  "schema": 2,
+  "schema": 3,
   "enabled": true,
   "compatibility_mode": true,
   "keep_radius": 2,
@@ -57,7 +57,12 @@ Default saved configuration at `plugins/worldchunks_optimizer/config.json`:
   "tps_threshold": 18.0,
   "low_tps_seconds": 5,
   "tps_cooldown_seconds": 30,
-  "batch_size": 32
+  "batch_size": 32,
+  "prefetch_enabled": true,
+  "prefetch_lookahead_seconds": 2.0,
+  "prefetch_max_distance": 4,
+  "prefetch_hold_seconds": 1.0,
+  "prefetch_load_budget": 4
 }
 ```
 
@@ -74,7 +79,17 @@ Default saved configuration at `plugins/worldchunks_optimizer/config.json`:
 | `tps_cooldown_seconds` | 1â€“3600 |
 | `batch_size` | 1â€“512 candidate chunks processed each server tick |
 
-`/wco set` validates and saves changes immediately. `/wco reload` validates the complete file before applying it. Invalid changes leave the active configuration intact. Schema-1 configuration and manual policy files migrate once to schema 2: positive radii increase by one to preserve the previous footprint (old 1 → new 2). Vanilla `/wc radius 0` and the saved compatibility setting are preserved. Edits while forced cleanup remains active preserve temporary unload rules outside the new retained windows and restart scheduling timers. They do not restart the join grace period. The optimizer is enabled by default; `/wco off` persists the disabled state.
+Preload settings added in schema 3:
+
+| Setting | Allowed values |
+| --- | --- |
+| `prefetch_enabled` | `true` enables predictive loading while forced cleanup is active |
+| `prefetch_lookahead_seconds` | 0.25 to 5 seconds of actual horizontal movement |
+| `prefetch_max_distance` | 1 to 8 chunks to the prediction endpoint, plus a one-chunk safety margin |
+| `prefetch_hold_seconds` | 0.1 to 5 seconds before an unused target expires |
+| `prefetch_load_budget` | 1 to 16 new target requests per server tick, shared between players |
+
+`/wco set` validates and saves changes immediately. `/wco reload` validates the complete file before applying it. Invalid changes leave the active configuration intact. Schema-1 radii increase once to preserve their previous footprint; schema-2 optimizer configuration gains the preload defaults without changing radii and is saved as schema 3. Manual policy files remain schema 2. Vanilla `/wc radius 0` and the saved compatibility setting are preserved. Edits while forced cleanup remains active preserve temporary unload rules outside the new retained windows and restart scheduling timers. They do not restart the join grace period. The optimizer is enabled by default; `/wco off` persists the disabled state.
 
 Automatic unload restrictions stay in memory and are separate from `worldchunks/policy.json`. `/wco off` clears them, restores visible chunks in batches, and restores the underlying `/wc radius` setting. It preserves manual pins and denies. `/wc allow` removes a manual deny only; use a manual pin to protect a remote chunk from subsequent automatic cleanup. `/wc status` and `/wc inspect` expose optimizer restrictions separately.
 
@@ -90,3 +105,30 @@ Ordinary chunk crossings no longer start or extend a grace period. Initializatio
 The candidate scan uses Endstone's loaded chunk list; eviction is then spread across ticks. The batch setting limits candidates, not scan time or all native disposal work. Each cleanup discards old rules for coordinates that no native view covers anymore. Temporary deny rules are also capped at 65,536 coordinates; if that ceiling is reached, further candidates are skipped until rules are released. `status` reports pending work, skipped candidates, grace, trigger counts, and the effective simulation radius. No unload restriction is saved across restarts; settings are.
 
 The companion communicates through a versioned C ABI with JSON strings owned by the provider. It does not install a second set of BDS hooks. A missing/old provider or unsupported native binary stops the optimizer with a clear log error.
+
+## Walking and flight
+
+Prediction follows measured horizontal motion, including creative flight, gliding and riding. Recent movement input also starts loading when an unloaded edge has already stopped the player; camera rotation alone does not. Faster movement extends the lead up to `prefetch_max_distance`. A narrow safety corridor covers diagonal crossings and turns. Stops/turns stop renewing old targets; their native ownership expires after `prefetch_hold_seconds`. When idle, the server returns to the configured retention footprint.
+
+```text
+/wco set prefetch_enabled true
+/wco set prefetch_lookahead_seconds 2
+/wco set prefetch_max_distance 4
+/wco set prefetch_hold_seconds 1
+/wco set prefetch_load_budget 4
+```
+
+Prefetch targets are additional to `keep_radius`, with at most 512 global targets and twice the per-tick budget in generating targets (maximum 32). Requests are shared between players, with nearby columns first. Generation temporarily needs a six-chunk neighborhood per pending column, released after readiness or expiry. These limits count targets, not every generation neighbor. Manual unloads override loading; pins, tickets and ticking owners remain independent.
+
+`/wco status --json` reports `prefetch_active`, `prefetch_targets`, `prefetch_loaded`, `prefetch_pending`, `prefetch_queued` and capacity skips. `/wc inspect` reports `retained_by_prefetch`; `/wc players` reports actual flying state. Setting `prefetch_enabled false`, turning the optimizer off or enabling compatibility mode releases preload ownership. The feature requests work earlier; generation throughput still limits travel speed.
+
+## Longer client views
+
+Bedrock can build distant visual terrain on clients, separately from authoritative server residency. In `server.properties`, keep the desired `view-distance` and use:
+
+```properties
+client-side-chunk-generation-enabled=true
+server-build-radius-ratio=Disabled
+```
+
+`Disabled` lets Bedrock choose the server/client split. This shifts visual work to clients; authoritative chunk loading, updates and packet delivery still cost server resources. Cached or client-generated terrain is not a guarantee that every server-modified distant chunk appears without delivery. See [Microsoft's server properties](https://learn.microsoft.com/en-us/minecraft/creator/documents/bedrockserver/server-properties?view=minecraft-bedrock-stable#client-side-chunk-generation-enabled).

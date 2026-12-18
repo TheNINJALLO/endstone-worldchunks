@@ -11,6 +11,7 @@
 #include <endstone/event/player/player_respawn_event.h>
 #include <endstone/event/player/player_teleport_event.h>
 #include <endstone/event/server/plugin_disable_event.h>
+#include <endstone/event/server/packet_receive_event.h>
 #include <endstone/level/dimension.h>
 #include <endstone/plugin/plugin.h>
 #include <endstone/scheduler/scheduler.h>
@@ -130,6 +131,7 @@ class WorldChunksPlugin : public endstone::Plugin {
         registerEvent(&WorldChunksPlugin::onTeleport, *this, endstone::EventPriority::Monitor, true);
         registerEvent(&WorldChunksPlugin::onRespawn, *this, endstone::EventPriority::Monitor);
         registerEvent(&WorldChunksPlugin::onPluginDisable, *this, endstone::EventPriority::Monitor);
+        registerEvent(&WorldChunksPlugin::onInput, *this, endstone::EventPriority::Monitor, true);
         task_ = getServer().getScheduler().runTaskTimer(
             *this,
             [this] {
@@ -168,6 +170,12 @@ class WorldChunksPlugin : public endstone::Plugin {
     {
         if (native_) {
             native_->joined(event.getPlayer());
+        }
+    }
+    void onInput(endstone::PacketReceiveEvent& event)
+    {
+        if (native_ && event.getPacketId() == 144 && event.getPlayer() && getServer().isPrimaryThread()) {
+            native_->observeInput(*event.getPlayer(), event.getPayload());
         }
     }
     void onQuit(endstone::PlayerQuitEvent& event)
@@ -303,7 +311,7 @@ class WorldChunksPlugin : public endstone::Plugin {
         return true;
     }
 };
-ENDSTONE_PLUGIN("worldchunks", "0.5.3", WorldChunksPlugin)
+ENDSTONE_PLUGIN("worldchunks", "0.5.4", WorldChunksPlugin)
 {
     description = "Native chunk residency control for the exact BDS 1.26.71.1 build";
     // onLoad still installs hooks before BDS constructs its chunk views.

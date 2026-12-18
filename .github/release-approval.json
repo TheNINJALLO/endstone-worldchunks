@@ -1,12 +1,12 @@
 {
   "kind": "worldchunks",
-  "version": "0.5.3",
-  "tag": "v0.5.3",
-  "title": "WorldChunks v0.5.3 - Bounded player movement recovery",
-  "notes": "RELEASE_NOTES_0.5.3.md",
+  "version": "0.5.4",
+  "tag": "v0.5.4",
+  "title": "WorldChunks v0.5.4 - Predictive flight and walking prefetch",
+  "notes": "RELEASE_NOTES_0.5.4.md",
   "workflow": "native-update.yml",
   "artifacts": [
-    "worldchunks-0.5.3-linux_x86_64",
-    "worldchunks-0.5.3-win_amd64"
+    "worldchunks-0.5.4-linux_x86_64",
+    "worldchunks-0.5.4-win_amd64"
   ]
 }

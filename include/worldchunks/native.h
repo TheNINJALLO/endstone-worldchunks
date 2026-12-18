@@ -3,6 +3,7 @@
 #include <memory>
 #include <nlohmann/json.hpp>
 #include <string>
+#include <string_view>
 
 namespace worldchunks {
 class Native {
@@ -26,6 +27,7 @@ class Native {
     void joined(endstone::Player& player);
     void left(endstone::Player& player);
     void spawnGrace();
+    void observeInput(endstone::Player& player, std::string_view payload);
     nlohmann::json optimizer(const nlohmann::json& request);
     nlohmann::json api(const nlohmann::json& request);
     nlohmann::json releaseOwner(const std::string& owner);

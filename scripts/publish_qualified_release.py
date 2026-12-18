@@ -85,6 +85,7 @@ def verify_worldchunks(proof, files, platform, version):
                      "removing ticking ability releases the mob footprint"})
     require(proof.get("public_api") == 1, "Missing public API qualification")
     require(proof.get("movement_policy") == 1, "Missing bounded movement policy qualification")
+    require(proof.get("prefetch_policy") == 1, "Missing predictive prefetch qualification")
     require(proof.get("lifecycle_log_checked") is True, "Server lifecycle errors were not checked")
     expected.add("public API retention configuration survives restart")
     for phase in ("raw", "bundle"):
@@ -92,7 +93,7 @@ def verify_worldchunks(proof, files, platform, version):
                          phase + " startup has no lifecycle errors",
                          phase + " plugin-disable cleanup preserves manual pin",
                          phase + " API ownership respects manual commands and denies"})
-        for language, minimum in (("C++", 18), ("Python", 30)):
+        for language, minimum in (("C++", 21), ("Python", 33)):
             report = next((c for c in proof["checks"] if c["test"] == phase + " " + language + " SDK conformance"), {})
             require(report.get("details", {}).get("passed", 0) >= minimum, "Incomplete SDK conformance")
     require(set(checks) == expected and all(v is True for v in checks.values()), "Incomplete WorldChunks runtime checks")
