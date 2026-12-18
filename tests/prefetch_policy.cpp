@@ -12,6 +12,21 @@ int main()
         ++count;
     };
     using worldchunks::prefetchPath;
+    worldchunks::MotionFilter hover;
+    bool quiet = true;
+    for (int i = 0; i < 200; ++i) {
+        const auto motion = hover.update(8 + ((i % 3) - 1) * .015, 8 + ((i % 5) - 2) * .004, i * .05);
+        quiet &= motion == std::pair{0.0, 0.0};
+    }
+    check(quiet, "small hover corrections do not renew preloading");
+    worldchunks::MotionFilter travel;
+    travel.update(0, 0, 1);
+    std::pair<double, double> speed;
+    for (int i = 1; i <= 40; ++i) speed = travel.update(i * .5, 0, 1 + i * .05);
+    check(speed.first > 9 && std::abs(speed.second) < .001, "sustained movement remains detectable");
+    for (int i = 1; i <= 100; ++i) speed = travel.update(20 + ((i % 3) - 1) * .015, 0, 3 + i * .05);
+    check(speed == std::pair{0.0, 0.0}, "stopped motion decays despite correction jitter");
+    check(travel.update(2000, 0, 8.05) == std::pair{0.0, 0.0}, "teleport jumps do not predict a travel corridor");
     std::array<float, 7> input{0, -90, 8, 100, 8, 0, 1};
     auto packet = [&] { return std::string(reinterpret_cast<const char*>(input.data()), sizeof(input)); };
     auto direction = worldchunks::movementDirection(packet());

@@ -9,6 +9,33 @@
 #include <vector>
 
 namespace worldchunks {
+// Average position samples over several ticks and reject small correction
+// noise, so hovering cannot continually renew a preload lease.
+struct MotionFilter {
+    bool initialized{};
+    double x{}, z{}, time{}, vx{}, vz{};
+    std::pair<double, double> update(double px, double pz, double now)
+    {
+        if (!std::isfinite(px) || !std::isfinite(pz) || !std::isfinite(now)) {
+            initialized = false;
+            return {0, 0};
+        }
+        const double dt = now - time;
+        if (!initialized || dt <= 0 || dt > 0.5 || std::hypot(px - x, pz - z) > 320.0 * dt) {
+            *this = {true, px, pz, now, 0, 0};
+            return {0, 0};
+        }
+        if (dt >= 0.15) {
+            vx = (vx + (px - x) / dt) * 0.5;
+            vz = (vz + (pz - z) / dt) * 0.5;
+            x = px;
+            z = pz;
+            time = now;
+        }
+        return std::hypot(vx, vz) < 0.25 ? std::pair{0.0, 0.0} : std::pair{vx, vz};
+    }
+};
+
 // Protocol 2259 PlayerAuthInput: pitch/yaw, position, then the two movement
 // floats. Endstone supplies the payload without its packet header.
 inline std::optional<std::pair<double, double>> movementDirection(std::string_view payload)

@@ -215,7 +215,7 @@ struct State {
     bool prefetch_enabled{};
     double prefetch_lookahead{2.0}, prefetch_hold{1.0};
     int prefetch_distance{4}, prefetch_budget{4};
-    struct Motion { void* dimension; double x, z, time; };
+    struct Motion { void* dimension; MotionFilter filter; };
     std::map<void*, Motion> motion;
     struct InputMotion { void* dimension; double vx, vz, time; };
     std::map<void*, InputMotion> input_motion;
@@ -622,18 +622,9 @@ struct Native::Impl {
             const auto location = p->getLocation();
             auto* dim = dimension(p->getDimension().getName());
             const double x = location.getX(), z = location.getZ();
-            double vx = 0, vz = 0;
-            const auto previous = s.motion.find(id);
-            if (previous != s.motion.end() && previous->second.dimension == dim) {
-                const double dt = now - previous->second.time;
-                const double dx = x - previous->second.x, dz = z - previous->second.z;
-                // Teleports are not flight. Never generate a corridor across a
-                // dimension transfer, long scheduler stall, or position jump.
-                if (dt >= 0.005 && dt <= 0.5 && std::hypot(dx, dz) <= 16.0) {
-                    vx = dx / dt;
-                    vz = dz / dt;
-                }
-            }
+            auto [sample, inserted] = s.motion.try_emplace(id, State::Motion{dim, {}});
+            if (sample->second.dimension != dim) sample->second = {dim, {}};
+            auto [vx, vz] = sample->second.filter.update(x, z, now);
             const auto intent = s.input_motion.find(id);
             if (std::hypot(vx, vz) < 0.05 && intent != s.input_motion.end() &&
                 intent->second.dimension == dim && now - intent->second.time <= 0.25) {
@@ -646,7 +637,6 @@ struct Native::Impl {
                 if (!s.denied.contains({dim, cx, cz})) plan.emplace_back(dim, cx, cz);
             }
             plans.push_back(std::move(plan));
-            s.motion.insert_or_assign(id, State::Motion{dim, x, z, now});
         }
         std::erase_if(s.motion, [&](const auto& entry) { return !online.contains(entry.first); });
         std::erase_if(s.input_motion, [&](const auto& entry) { return !online.contains(entry.first); });
