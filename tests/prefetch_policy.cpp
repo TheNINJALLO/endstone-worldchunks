@@ -1,5 +1,6 @@
 #include "worldchunks/prefetch_policy.h"
 #include <iostream>
+#include <array>
 #include <limits>
 #include <stdexcept>
 
@@ -11,6 +12,30 @@ int main()
         ++count;
     };
     using worldchunks::prefetchPath;
+    std::array<float, 7> input{0, -90, 8, 100, 8, 0, 1};
+    auto packet = [&] { return std::string(reinterpret_cast<const char*>(input.data()), sizeof(input)); };
+    auto direction = worldchunks::movementDirection(packet());
+    check(direction && std::abs(direction->first - 1) < 1e-6 && std::abs(direction->second) < 1e-6,
+          "forward flight input points east at yaw minus ninety");
+    input[1] = 0;
+    direction = worldchunks::movementDirection(packet());
+    check(direction && std::abs(direction->first) < 1e-6 && std::abs(direction->second - 1) < 1e-6,
+          "intent is rotated from player heading");
+    input[5] = input[6] = 1;
+    direction = worldchunks::movementDirection(packet());
+    check(direction && std::abs(std::hypot(direction->first, direction->second) - 1) < 1e-6,
+          "diagonal intent is normalized");
+    input[5] = input[6] = 0;
+    direction = worldchunks::movementDirection(packet());
+    check(direction && direction->first == 0 && direction->second == 0, "idle input clears movement intent");
+    check(!worldchunks::movementDirection(std::string(27, '\0')), "truncated input is ignored");
+    input[5] = 2;
+    check(!worldchunks::movementDirection(packet()), "invalid input magnitude is ignored");
+    input[5] = std::numeric_limits<float>::quiet_NaN();
+    check(!worldchunks::movementDirection(packet()), "nonfinite input is ignored");
+    input[5] = 0;
+    input[1] = std::numeric_limits<float>::infinity();
+    check(!worldchunks::movementDirection(packet()), "nonfinite heading is ignored");
     check(prefetchPath(8, 8, 0, 0, 1, 2, 4).empty(), "standing still requests no columns");
     auto walk = prefetchPath(8, 8, 4, 0, 1, 2, 4);
     auto flight = prefetchPath(8, 8, 48, 0, 1, 2, 4);
