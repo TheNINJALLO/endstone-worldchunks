@@ -1,3 +1,11 @@
+# WorldChunks 0.5.5 / Endstone 0.11.19
+
+The native plugins and bundle passed all 27 headless checks on Windows, Linux with glibc 2.31 and Ubuntu 24.04. Checks covered both SDKs, chunk retention, cleanup, restart persistence and shutdown.
+
+[Qualification run](https://github.com/TheNINJALLO/endstone-worldchunks/actions/runs/53167426811) on BDS 1.26.71.1 with CPython 3.14.
+See [the reports](../evidence/endstone-0.11.19/) for the tested artifacts and their hashes.
+The headless checks do not measure player flight or visual rendering.
+
 # WorldChunks 0.5.4 / predictive prefetch
 
 `prefetch_policy.cpp` checks stationary behavior, walking versus fast-flight

@@ -1,0 +1,120 @@
+{
+  "schema": 1,
+  "bds_package": "1.26.71.1",
+  "endstone": "0.11.19",
+  "platform": "windows-x64",
+  "endstone_commit": "25983c3ab0504aff5f6eaa0b08b3b50693db3c28",
+  "native_adapter_qualified": false,
+  "images": {
+    "BdsOffsets": {
+      "filename": "bedrock_server.exe",
+      "sha256": "b291c6ad67f821e3fedef46a0b6f11a18c9168de7b4f321c7db8d69ad3680cd0",
+      "size_bytes": 244324208,
+      "sites": [
+        {
+          "name": "chunk_view_update",
+          "address": "0x1c5d110",
+          "file_offset": 29738256,
+          "bytes": "5541574156415541545657534881eca8010000488dac248000000066440f7f9d",
+          "method": "identical-bds-image",
+          "previous_address": "0x1c5d110"
+        },
+        {
+          "name": "chunk_view_source_copy",
+          "address": "0x1c5e790",
+          "file_offset": 29744016,
+          "bytes": "5541574156415541545657534881ecb8010000488dac248000000048c7853001",
+          "method": "identical-bds-image",
+          "previous_address": "0x1c5e790"
+        },
+        {
+          "name": "chunk_grid_destructor",
+          "address": "0x1ca0240",
+          "file_offset": 30012992,
+          "bytes": "415741565657534883ec304889ce488b79484885ff0f849a0000004c8d76484c",
+          "method": "identical-bds-image",
+          "previous_address": "0x1ca0240"
+        },
+        {
+          "name": "main_get_existing",
+          "address": "0x37df630",
+          "file_offset": 58583600,
+          "bytes": "56450fb60849bb25232284e49cf2cb4d31d948b8b3010000000100004c0fafc8",
+          "method": "identical-bds-image",
+          "previous_address": "0x37df630"
+        },
+        {
+          "name": "main_create_new",
+          "address": "0x37df980",
+          "file_offset": 58584448,
+          "bytes": "5556574883ec50488d6c245048c745f8feffffff4c89c64889cf0fb645408844",
+          "method": "identical-bds-image",
+          "previous_address": "0x37df980"
+        },
+        {
+          "name": "get_or_load",
+          "address": "0x1c5a400",
+          "file_offset": 29726720,
+          "bytes": "5541574156415541545657534881ec08010000488dac248000000048c7858000",
+          "method": "identical-bds-image",
+          "previous_address": "0x1c5a400"
+        },
+        {
+          "name": "dispatch_pending_chunk_tasks",
+          "address": "0x1c54660",
+          "file_offset": 29702752,
+          "bytes": "5541574156415541545657534881ec38030000488dac2480000000440f298da0",
+          "method": "identical-bds-image",
+          "previous_address": "0x1c54660"
+        },
+        {
+          "name": "level_get_ticking_offsets",
+          "address": "0xde2d10",
+          "file_offset": 14557456,
+          "bytes": "488b8158060000c3cccccccccccccccc488b81580600004883c018c3cccccccc",
+          "method": "identical-bds-image",
+          "previous_address": "0xde2d10"
+        },
+        {
+          "name": "main_chunk_source_vtable",
+          "address": "0xb9a2770",
+          "file_offset": 194646896,
+          "bytes": "90c380430100000060a2c5410100000080a2c5410100000030f67d4301000000",
+          "method": "identical-bds-image",
+          "previous_address": "0xb9a2770"
+        },
+        {
+          "name": "chunk_view_source_vtable",
+          "address": "0xb90e830",
+          "file_offset": 194040880,
+          "bytes": "003bca410100000060a2c5410100000080a2c54101000000b0f3c54101000000",
+          "method": "identical-bds-image",
+          "previous_address": "0xb90e830"
+        }
+      ]
+    },
+    "EndstoneOffsets": {
+      "filename": "endstone_runtime.dll",
+      "sha256": "2fa53091bb3c48b28fcbfa8be75bf7e2f74be095ba96a2077573d5bd89e0409d",
+      "size_bytes": 4132864,
+      "sites": [
+        {
+          "name": "dimension_get_handle",
+          "address": "0x121df0",
+          "file_offset": 1184240,
+          "bytes": "56574883ec38488b51104885d27451837a0800744b8b42080f1f840000000000",
+          "method": "unique-normalized-function",
+          "previous_address": "0x1198e0"
+        },
+        {
+          "name": "level_get_handle",
+          "address": "0x901c0",
+          "file_offset": 587200,
+          "bytes": "488b4110c3cccccccccccccccccccccc554881ec80000000488dac2480000000",
+          "method": "identical-accessor-and-relocated-callers",
+          "previous_address": "0x8f6c0"
+        }
+      ]
+    }
+  }
+}

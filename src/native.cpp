@@ -458,10 +458,10 @@ struct Native::Impl {
             throw std::runtime_error("Native player is unavailable");
         }
         alignas(std::max_align_t) std::array<std::byte, 32> storage{};
-        const auto construct = reinterpret_cast<void (*)(void*, const void*)>(state.runtime + 0x002b1580);
-        const auto has_value = reinterpret_cast<bool (*)(const void*)>(state.runtime + 0x002b1740);
-        const auto get_ref = reinterpret_cast<void* (*)(const void*)>(state.runtime + 0x002b1750);
-        const auto from_entity = reinterpret_cast<void* (*)(void*, bool)>(state.runtime + 0x002ca3e0);
+        const auto construct = reinterpret_cast<void (*)(void*, const void*)>(state.runtime + 0x002b39c0);
+        const auto has_value = reinterpret_cast<bool (*)(const void*)>(state.runtime + 0x002b3b80);
+        const auto get_ref = reinterpret_cast<void* (*)(const void*)>(state.runtime + 0x002b3b90);
+        const auto from_entity = reinterpret_cast<void* (*)(void*, bool)>(state.runtime + 0x002ccb20);
         construct(storage.data(), reinterpret_cast<const char*>(p) + 0x18);
         auto* native = has_value(storage.data()) ? from_entity(get_ref(storage.data()), true) : nullptr;
         if (!native) {
@@ -1115,8 +1115,8 @@ void Native::install()
     if (sha256(path.data()) != "b291c6ad67f821e3fedef46a0b6f11a18c9168de7b4f321c7db8d69ad3680cd0") {
         throw std::runtime_error("Unsupported BDS binary; expected Windows 1.26.71.1");
     }
-    if (sha256(s.runtime_path) != "21712564b887a9f52de5c27519a3b2291d286ca76f8fc5a555072b0d7f5d7d1c") {
-        throw std::runtime_error("Unsupported Endstone runtime; expected 0.11.18 CPython 3.14 Windows wheel");
+    if (sha256(s.runtime_path) != "2fa53091bb3c48b28fcbfa8be75bf7e2f74be095ba96a2077573d5bd89e0409d") {
+        throw std::runtime_error("Unsupported Endstone runtime; expected 0.11.19 CPython 3.14 Windows wheel");
     }
     s.lock = [](void* p) { AcquireSRWLockExclusive(static_cast<PSRWLOCK>(p)); };
     s.unlock = [](void* p) { ReleaseSRWLockExclusive(static_cast<PSRWLOCK>(p)); };
@@ -1138,8 +1138,8 @@ void Native::install()
     if (sha256("/proc/self/exe") != "e8acca93e468e523677c2958c9c93c1aab8e26e85c38a7cced9aa1c85514c765") {
         throw std::runtime_error("Unsupported BDS binary; expected the supplied Linux 1.26.71.1 archive");
     }
-    if (sha256(s.runtime_path) != "a692f0fd9d605695390842ccfe4c704cebb22783a94b79bfbe3656814edbabf8") {
-        throw std::runtime_error("Unsupported Endstone runtime; expected 0.11.18 CPython 3.14 Linux wheel");
+    if (sha256(s.runtime_path) != "2de0d807b60754d53f8d7c7b1a9a238d4ddcd7d5fb59e9e9fae0f09123517846") {
+        throw std::runtime_error("Unsupported Endstone runtime; expected 0.11.19 CPython 3.14 Linux wheel");
     }
     s.lock = reinterpret_cast<Lock>(s.bds + 0x0379e390);
     s.unlock = reinterpret_cast<Lock>(s.bds + 0x0379e460);
@@ -1774,8 +1774,8 @@ Json Native::api(const Json& request)
     auto& s = impl_->state;
     const auto op = sdk::stringField(request, "op");
     if (op == "capabilities") {
-        return {{"public_api", 1}, {"version", "0.5.4"}, {"retention_policy", 2}, {"movement_policy", 1}, {"prefetch_policy", 1},
-                {"bds", "1.26.71.1"}, {"endstone", "0.11.18"}, {"network_protocol", 2259},
+        return {{"public_api", 1}, {"version", "0.5.5"}, {"retention_policy", 2}, {"movement_policy", 1}, {"prefetch_policy", 1},
+                {"bds", "1.26.71.1"}, {"endstone", "0.11.19"}, {"network_protocol", 2259},
                 {"radius_counts_center", true}, {"ticket_limit", ChunkTickets::limit},
                 {"max_duration_ticks", 72000}, {"generation_margin", 6},
                 {"operations", {"status", "chunk.inspect", "ticket.acquire", "ticket.get", "ticket.renew",

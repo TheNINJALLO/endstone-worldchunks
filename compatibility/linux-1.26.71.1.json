@@ -1,13 +1,13 @@
 {
   "platform": "linux-x86_64",
-  "endstone": "0.11.18",
+  "endstone": "0.11.19",
   "python_abi": "cp314",
   "bds": "1.26.71.1",
   "network_protocol": 2259,
   "linux_archive_sha256": "dfc2a3ff333d486442b774afac16ea1ef45bdb6f52bdd894add89573fbba2bb6",
   "windows_archive_sha256": "eb4e3845b3d4bb31b4bbb520fa0c102e4106e2f94df3dd9b17dc57273d2d29ed",
   "bds_elf_sha256": "e8acca93e468e523677c2958c9c93c1aab8e26e85c38a7cced9aa1c85514c765",
-  "endstone_runtime_sha256": "a692f0fd9d605695390842ccfe4c704cebb22783a94b79bfbe3656814edbabf8",
+  "endstone_runtime_sha256": "2de0d807b60754d53f8d7c7b1a9a238d4ddcd7d5fb59e9e9fae0f09123517846",
   "bds_rva": {
     "chunk_view_source_ctor": "0xcd3ab60",
     "chunk_view_source_copy": "0xcd3bf60",
@@ -26,15 +26,15 @@
     "main_chunk_source_vtable_address_point": "0xfcc9b98"
   },
   "runtime_rva": {
-    "dimension_get_handle": "0x213720",
-    "level_get_handle": "0x2149d0",
-    "stack_storage_from_weak": "0x2b1580",
-    "stack_storage_has_value": "0x2b1740",
-    "stack_storage_get_ref": "0x2b1750",
-    "player_from_entity": "0x2ca3e0"
+    "dimension_get_handle": "0x214c50",
+    "level_get_handle": "0x216090",
+    "stack_storage_from_weak": "0x2b39c0",
+    "stack_storage_has_value": "0x2b3b80",
+    "stack_storage_get_ref": "0x2b3b90",
+    "player_from_entity": "0x2ccb20"
   },
   "sources": {
-    "endstone": "d90d27a2add4991c5fd24c6440bf80f3bedc92e5",
+    "endstone": "25983c3ab0504aff5f6eaa0b08b3b50693db3c28",
     "bedrock-protocol": "e15ec630d3d1fb983e8601571e54b59a886896c4",
     "protocol-docs": "0db6185921974b5aba4a30af33a5eed842dd2cb9",
     "protocol-dumper": "dc823fc11d69a8ed53774b1a84c99cf12e75b401",
@@ -46,7 +46,7 @@
   "runtime_configuration": {
     "enable-script": true
   },
-  "qualification_evidence": "evidence/endstone-0.11.18/linux-x64/qualification.json",
-  "qualification_workflow": "https://github.com/TheNINJALLO/endstone-worldchunks/actions/runs/49943407417",
-  "qualified_source_commit": "bdc2ea27f536a43e63b99c2eb41e5babb7844b8f"
+  "qualification_evidence": "evidence/endstone-0.11.19/linux-x64/qualification.json",
+  "qualification_workflow": "https://github.com/TheNINJALLO/endstone-worldchunks/actions/runs/53167426811",
+  "qualified_source_commit": "d1b91e20aafa077109fdf63703993d068868977a"
 }

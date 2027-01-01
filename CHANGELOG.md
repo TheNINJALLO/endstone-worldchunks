@@ -1,3 +1,8 @@
+## 0.5.5 - Endstone 0.11.19 / Bedrock 26.71
+
+- Update the Linux and Windows native runtime checks and handle lookups for Endstone 0.11.19. The predictive loading settings from 0.5.4 carry over unchanged.
+- The native plugins and bundle passed all 27 headless checks on Windows, Linux with glibc 2.31 and Ubuntu 24.04. Checks covered both SDKs, chunk retention, cleanup, restart persistence and shutdown.
+
 ## 0.5.4 - Predictive flight and walking prefetch
 
 - Request a bounded corridor ahead of actual movement, with a safety margin for turns and diagonal crossings.

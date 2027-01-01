@@ -9,7 +9,7 @@ import io
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "0.5.4"
+VERSION = "0.5.5"
 
 
 def build(platform, build_dir=None, output_dir=None):
@@ -30,7 +30,7 @@ def build(platform, build_dir=None, output_dir=None):
             "Summary: Native chunk control and automatic cleanup for Endstone\n"
             "License: MIT\n"
             "Requires-Python: >=3.14,<3.15\n"
-            "Requires-Dist: endstone==0.11.18\n"
+            "Requires-Dist: endstone==0.11.19\n"
             "Project-URL: Source, https://github.com/TheNINJALLO/endstone-worldchunks\n\n"
         ).encode(),
         f"{info}/WHEEL": (
@@ -69,7 +69,7 @@ def build_sdk(output_dir=None):
     files[f"{info}/METADATA"] = (
         "Metadata-Version: 2.1\nName: endstone-worldchunks-api\n"
         f"Version: {VERSION}\nSummary: Python developer API for native WorldChunks\n"
-        "License: MIT\nRequires-Python: >=3.14,<3.15\nRequires-Dist: endstone==0.11.18\n\n"
+        "License: MIT\nRequires-Python: >=3.14,<3.15\nRequires-Dist: endstone==0.11.19\n\n"
     ).encode()
     files[f"{info}/WHEEL"] = b"Wheel-Version: 1.0\nRoot-Is-Purelib: true\nTag: py3-none-any\n"
     files[f"{info}/licenses/LICENSE"] = (ROOT / "LICENSE").read_text(encoding="utf-8").encode("utf-8")

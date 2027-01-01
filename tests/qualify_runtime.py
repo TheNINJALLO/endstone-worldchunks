@@ -162,7 +162,7 @@ def main():
     endstone_spec = importlib.util.find_spec("endstone")
     runtime = Path(endstone_spec.origin).parent / ("endstone_runtime.dll" if WINDOWS else "libendstone_runtime.so")
     subprocess.run([sys.executable, str(ROOT / "scripts/verify_native_binary.py"),
-                    "--profile", str(ROOT / f"compatibility/native-binary-profile-0.11.18-{PLATFORM}-x64.json"),
+                    "--profile", str(ROOT / f"compatibility/native-binary-profile-0.11.19-{PLATFORM}-x64.json"),
                     "--bds", str(executable), "--endstone-runtime", str(runtime)], check=True)
     (server_path / "version.txt").write_text("26.71", encoding="utf-8")
     properties_path = server_path / "server.properties"
@@ -260,8 +260,8 @@ def main():
             except Exception:
                 server.process.kill()
                 server.process.wait(timeout=10)
-    result = {"platform": PLATFORM, "endstone": "0.11.18", "bds": "1.26.71.1", "enable_script": True,
-              "version": "0.5.4", "retention_policy": 2, "public_api": 1,
+    result = {"platform": PLATFORM, "endstone": "0.11.19", "bds": "1.26.71.1", "enable_script": True,
+              "version": "0.5.5", "retention_policy": 2, "public_api": 1,
               "passed": True, "connected_client_tested": False, "checks": checks,
               "lifecycle_log_checked": True,
               "movement_policy": 1,
