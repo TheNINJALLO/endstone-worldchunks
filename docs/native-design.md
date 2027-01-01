@@ -1,6 +1,6 @@
 # Native adapter
 
-This adapter is specific to the verified BDS 1.26.71.1 executables and Endstone 0.11.18 CPython 3.14 runtimes on Linux and Windows. Both complete files must match the SHA256 values in `compatibility/linux-1.26.71.1.json` or `compatibility/windows-1.26.71.1.json` before any hook is prepared. ASLR is handled by resolving module load addresses. Another Python wheel can have different private function addresses even with the same Endstone version.
+This adapter is specific to the verified BDS 1.26.71.1 executables and Endstone 0.11.19 CPython 3.14 runtimes on Linux and Windows. Both complete files must match the SHA256 values in `compatibility/linux-1.26.71.1.json` or `compatibility/windows-1.26.71.1.json` before any hook is prepared. ASLR is handled by resolving module load addresses. Another Python wheel can have different private function addresses even with the same Endstone version.
 
 ## Ownership and unload
 
@@ -76,7 +76,7 @@ Clang 20 and libc++ are essential: shared pointers and vectors cross the ABI. Th
 
 ## Repository research
 
-- [endstone](https://github.com/EndstoneMC/endstone/tree/v0.11.18): plugin API, startup lifecycle, scheduler, public loaded-chunk enumeration, native chunk-source declarations, and wrapper implementations.
+- [endstone](https://github.com/EndstoneMC/endstone/tree/v0.11.19): plugin API, startup lifecycle, scheduler, public loaded-chunk enumeration, native chunk-source declarations, and wrapper implementations.
 - [bedrock-protocol](https://github.com/EndstoneMC/bedrock-protocol): versioned codecs, including protocol 2259 for this server generation.
 - [bedrock-data r26_u7](https://github.com/EndstoneMC/bedrock-data/tree/r26_u7): matching 1.26.71.1 data and protocol 2259. Its default r26_u6 branch targets an older release.
 - [protocol-docs r26_u7](https://github.com/EndstoneMC/protocol-docs/tree/r26_u7): the verified 1.26.71.1 target uses protocol 2259. RequestChunkRadius (69), ChunkRadiusUpdated (70), and NetworkChunkPublisherUpdate (121) concern network visibility and publication. TickingAreasLoadStatus (179) reports preload waiting. These packets do not release native chunk owners.

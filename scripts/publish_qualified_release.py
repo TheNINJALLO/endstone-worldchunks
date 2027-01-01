@@ -57,7 +57,7 @@ def verify_enchantment(proof, source):
     require(proof.get("production_ready") is True, "Enchantment production gate is closed")
     require(proof.get("git_commit") == source, "Qualification commit differs from the release tag")
     require(proof.get("version") == "1.1.8", "Wrong Enchantment version")
-    require(proof.get("targets", {}).get("endstone_tag") == "v0.11.18", "Wrong Endstone target")
+    require(proof.get("targets", {}).get("endstone_tag") == "v0.11.19", "Wrong Endstone target")
     require(proof.get("targets", {}).get("bds_package") == "1.26.71.1", "Wrong BDS target")
     live = proof.get("results", {}).get("live_server", {})
     require(live.get("passed") and live.get("clean_shutdown") and live.get("owned_projectile_probe_verified"), "Missing live qualification")
@@ -65,7 +65,7 @@ def verify_enchantment(proof, source):
 
 def verify_blockdata(proof, wheel):
     require(proof.get("passed") and proof.get("persisted_restart") and proof.get("clean_shutdown"), "Missing BlockData restart qualification")
-    require(proof.get("endstone") == "0.11.18" and proof.get("bds") == "1.26.71.1", "Wrong BlockData target")
+    require(proof.get("endstone") == "0.11.19" and proof.get("bds") == "1.26.71.1", "Wrong BlockData target")
     require(proof.get("wheel_sha256") == sha(wheel), "Live-tested BlockData wheel differs")
     require([p.get("mode") for p in proof.get("phases", [])] == ["write", "verify"], "Both restart phases are required")
     require(all(p.get("passed") is True and all(p.get("checks", {}).values()) for p in proof["phases"]), "A BlockData phase failed")
@@ -73,7 +73,7 @@ def verify_blockdata(proof, wheel):
 
 def verify_worldchunks(proof, files, platform, version):
     require(proof.get("passed") is True and proof.get("platform") == platform, "Wrong WorldChunks qualification")
-    require(proof.get("endstone") == "0.11.18" and proof.get("bds") == "1.26.71.1" and proof.get("enable_script") is True, "Wrong WorldChunks runtime")
+    require(proof.get("endstone") == "0.11.19" and proof.get("bds") == "1.26.71.1" and proof.get("enable_script") is True, "Wrong WorldChunks runtime")
     expected = {"exact native hooks installed", "headless fixture has no players", "cleanup evicts unprotected ticking-area chunk", "cleanup preserves manual pin", "disabling cleanup restores vanilla residency", "saved block survives native eviction and reload", "native plugins shut down cleanly", "matching bundle wheel loads both plugins", "chunk policy survives restart", "saved block survives full server restart", "bundle plugins shut down cleanly"}
     checks = {c["test"]: c["passed"] for c in proof.get("checks", [])}
     require(proof.get("retention_policy") == 2, "Missing retention-policy-2 native qualification")
@@ -139,7 +139,7 @@ def prepare(config, incoming, source, stage):
         for platform, tag, build, extension in [("linux", "linux_x86_64", "build", ".so"), ("windows", "win_amd64", "build-windows", ".dll")]:
             wheel = one(incoming, f"endstone_worldchunks_bundle-{version}-py3-none-{tag}.whl")
             binaries = [one(incoming, "endstone_" + n + extension) for n in ("worldchunks", "worldchunks_optimizer")]
-            suffix = f"evidence/endstone-0.11.18/{tag}/qualification.json"
+            suffix = f"evidence/endstone-0.11.19/{tag}/qualification.json"
             reports = [p for p in incoming.rglob("qualification.json") if p.as_posix().endswith(suffix)]
             require(len(reports) == 1, f"Missing current {platform} runtime report")
             proof = read(reports[0])
@@ -157,7 +157,7 @@ def prepare(config, incoming, source, stage):
                     require(entry.get("sha256") == sha(binary), "ABI report identifies a different Linux binary")
                     require(tuple(map(int, entry["max_glibc"].split("."))) <= (2, 31), "Linux glibc baseline exceeded")
                 floor.update(source_commit=source)
-                portable = ROOT / "evidence/endstone-0.11.18/linux-x64"
+                portable = ROOT / "evidence/endstone-0.11.19/linux-x64"
                 portable.mkdir(parents=True, exist_ok=True)
                 (portable / "qualification-glibc231.json").write_text(json.dumps(floor, indent=2) + "\n", encoding="utf-8")
                 (portable / "linux-abi.json").write_text(json.dumps(abi, indent=2) + "\n", encoding="utf-8")
@@ -165,7 +165,7 @@ def prepare(config, incoming, source, stage):
                 copy(binary, ROOT / build / binary.name)
             copy(wheel, ROOT / "dist" / wheel.name)
             proof.update(source_commit=source)
-            target = ROOT / "evidence/endstone-0.11.18" / ("linux-x64" if platform == "linux" else "windows-x64") / "qualification.json"
+            target = ROOT / "evidence/endstone-0.11.19" / ("linux-x64" if platform == "linux" else "windows-x64") / "qualification.json"
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(json.dumps(proof, indent=2) + "\n", encoding="utf-8")
         run(sys.executable, str(ROOT / "scripts/package.py"))
@@ -262,7 +262,7 @@ def main():
         require(obj["type"] == "commit" and obj["sha"] == source, "Existing tag points elsewhere")
     else:
         api(repo, "git/refs", method="POST", fields={"ref": "refs/tags/" + config["tag"], "sha": source})
-    notes = (ROOT / config.get("notes", "RELEASE_NOTES_0.11.18.md")).read_text(encoding="utf-8")
+    notes = (ROOT / config.get("notes", "RELEASE_NOTES_0.11.19.md")).read_text(encoding="utf-8")
     notes += f"\nQualified source: `{source}`.\n\n[Successful build and qualification]({qualified['html_url']}).\n"
     note_path = ROOT / "release-notes.txt"
     note_path.write_text(notes, encoding="utf-8")
