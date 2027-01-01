@@ -93,7 +93,7 @@ jobs:
             build/endstone_worldchunks*.so
             build-windows/endstone_worldchunks*.dll
             dist/*.whl
-            evidence/endstone-0.11.19/**/*.json
+            evidence/endstone-0.11.19/${{ matrix.platform }}/*.json
             evidence/endstone-0.11.19/linux_x86_64/*server.log
             ${{ runner.temp }}/worldchunks-qualification/*server.log
           if-no-files-found: warn

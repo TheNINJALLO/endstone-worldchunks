@@ -10,7 +10,7 @@ independent `retain_ticking_areas` and `retain_ticking_mobs` settings. Pins and
 protection leases remain supported. Travel and generation can temporarily retain
 neighboring chunks.
 
-Native qualification for this build is pending.
+Download the matching platform assets from [v0.5.5](https://github.com/TheNINJALLO/endstone-worldchunks/releases/tag/v0.5.5).
 Install either the platform bundle wheel or both native plugins in `plugins/`
 while stopped, preserving configuration/data.
 Use Python 3.14 and `endstone==0.11.19`, then check `/wc status` and `/wco status`.

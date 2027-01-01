@@ -1,0 +1,161 @@
+{
+  "platform": "linux",
+  "endstone": "0.11.19",
+  "bds": "1.26.71.1",
+  "enable_script": true,
+  "version": "0.5.5",
+  "retention_policy": 2,
+  "public_api": 1,
+  "passed": true,
+  "connected_client_tested": false,
+  "checks": [
+    {
+      "test": "exact native hooks installed",
+      "passed": true
+    },
+    {
+      "test": "raw startup has no lifecycle errors",
+      "passed": true
+    },
+    {
+      "test": "headless fixture has no players",
+      "passed": true
+    },
+    {
+      "test": "active ticking area survives cleanup and keeps ticking",
+      "passed": true
+    },
+    {
+      "test": "ticking mob retained without player pin or lease",
+      "passed": true
+    },
+    {
+      "test": "ticking mobs survive with standalone area retention disabled",
+      "passed": true
+    },
+    {
+      "test": "moving ticking mob releases old footprint",
+      "passed": true
+    },
+    {
+      "test": "removing ticking ability releases the mob footprint",
+      "passed": true
+    },
+    {
+      "test": "cleanup evicts unprotected ticking-area chunk",
+      "passed": true
+    },
+    {
+      "test": "cleanup preserves manual pin",
+      "passed": true
+    },
+    {
+      "test": "disabling cleanup restores vanilla residency",
+      "passed": true
+    },
+    {
+      "test": "saved block survives native eviction and reload",
+      "passed": true
+    },
+    {
+      "test": "raw C++ SDK conformance",
+      "passed": true,
+      "details": {
+        "owner": "wc_cpp_api_probe",
+        "passed": 21,
+        "peer_id": "peer"
+      }
+    },
+    {
+      "test": "raw Python SDK conformance",
+      "passed": true,
+      "details": {
+        "passed": 33,
+        "owner": "wc_python_api_probe",
+        "sdk_file": "/home/runner/work/endstone-worldchunks/endstone-worldchunks/dist/endstone_worldchunks_api-0.5.5-py3-none-any.whl/endstone_worldchunks/__init__.py",
+        "generation_ticks": 6
+      }
+    },
+    {
+      "test": "raw plugin-disable cleanup preserves manual pin",
+      "passed": true
+    },
+    {
+      "test": "raw API ownership respects manual commands and denies",
+      "passed": true
+    },
+    {
+      "test": "native plugins shut down cleanly",
+      "passed": true
+    },
+    {
+      "test": "matching bundle wheel loads both plugins",
+      "passed": true
+    },
+    {
+      "test": "bundle startup has no lifecycle errors",
+      "passed": true
+    },
+    {
+      "test": "chunk policy survives restart",
+      "passed": true
+    },
+    {
+      "test": "public API retention configuration survives restart",
+      "passed": true
+    },
+    {
+      "test": "saved block survives full server restart",
+      "passed": true
+    },
+    {
+      "test": "bundle C++ SDK conformance",
+      "passed": true,
+      "details": {
+        "owner": "wc_cpp_api_probe",
+        "passed": 21,
+        "peer_id": "peer"
+      }
+    },
+    {
+      "test": "bundle Python SDK conformance",
+      "passed": true,
+      "details": {
+        "passed": 33,
+        "owner": "wc_python_api_probe",
+        "sdk_file": "/home/runner/work/_temp/worldchunks-qualification/plugins/.local/lib/python3.14/site-packages/endstone_worldchunks/__init__.py",
+        "generation_ticks": 6
+      }
+    },
+    {
+      "test": "bundle plugin-disable cleanup preserves manual pin",
+      "passed": true
+    },
+    {
+      "test": "bundle API ownership respects manual commands and denies",
+      "passed": true
+    },
+    {
+      "test": "bundle plugins shut down cleanly",
+      "passed": true
+    }
+  ],
+  "lifecycle_log_checked": true,
+  "movement_policy": 1,
+  "prefetch_policy": 1,
+  "runtime": {
+    "system": "Linux",
+    "libc": {
+      "name": "glibc",
+      "version": "2.39"
+    }
+  },
+  "artifacts": {
+    "endstone_worldchunks.so": "c95d8f2c96a9b6c77609095d85ae1b13dad40935c55da4a7b74a92fece160374",
+    "endstone_worldchunks_optimizer.so": "05530d2ef8127bbe4db9d8326a412ff4c631cab4f2973264dea9df080cbe9980",
+    "endstone_worldchunks_bundle-0.5.5-py3-none-linux_x86_64.whl": "3bd22bb4e07aaeb31423842fff87114748a6b6c5a95dabdb1a198a49d2ea419e",
+    "endstone_worldchunks_api-0.5.5-py3-none-any.whl": "0ad9be7be6546ce41fb386d99b585b77ead369e0f30e2de369d7a5cc51098bc9"
+  },
+  "source_commit": "d1b91e20aafa077109fdf63703993d068868977a",
+  "qualification_workflow": "https://github.com/TheNINJALLO/endstone-worldchunks/actions/runs/53167426811"
+}
